@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Слова Онлайн — MVP</title>
+  <style>
+:root {
+  --bg: #0e1118;
+  --surface: #171c28;
+  --surface-2: #202738;
+  --border: #2c354c;
+  --text: #f3f6ff;
+  --muted: #93a0be;
+  --accent: #6c7bff;
+  --accent-strong: #5364ff;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  height: 100%;
+  overscroll-behavior: none;
+}
+
+.app {
+  max-width: 520px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top, 12px) 14px env(safe-area-inset-bottom, 16px);
+  display: flex;
+  flex-direction: column;
+}
+
+.screen {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  padding-top: 8px;
+}
+
+.screen.active {
+  display: flex;
+}
+
+.centered-screen {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Лобби */
+.lobby-header {
+  text-align: center;
+  padding: 8px 0 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.logo-badge {
+  background: linear-gradient(135deg, var(--accent), #9c6cff);
+  color: #fff;
+  font-weight: 800;
+  font-size: 18px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  letter-spacing: 1px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-head h2 {
+  font-size: 16px;
+}
+
+.players-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.player-row input {
+  flex: 1;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 16px;
+  outline: none;
+}
+
+.player-row input:focus {
+  border-color: var(--accent);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.toggle-row strong {
+  display: block;
+  font-size: 14px;
+}
+
+.toggle-row small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.toggle-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.dict-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.dict-status {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.dict-status.ok {
+  color: var(--green);
+}
+
+.rules-mini {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.rules-mini span {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Кнопки */
+.btn {
+  border: none;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.08s ease, opacity 0.15s ease;
+  font-family: inherit;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-secondary {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--border);
+}
+
+.btn-lg {
+  width: 100%;
+  padding: 15px 18px;
+  font-size: 16px;
+}
+
+.btn-small {
+  padding: 7px 12px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+
+.btn-icon {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-remove {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.14);
+  color: var(--red);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* Выбор букв */
+.screen-top, .game-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.top-stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.badge-accent {
+  background: rgba(108, 123, 255, 0.18);
+  border-color: rgba(108, 123, 255, 0.45);
+  color: #b7c1ff;
+}
+
+.badge-double {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fcd34d;
+}
+
+.picking-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.letter-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 7px;
+}
+
+.letter-btn {
+  aspect-ratio: 1 / 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.letter-btn:active {
+  background: var(--accent);
+  border-color: var(--accent);
+  transform: scale(0.94);
+}
+
+.chosen-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.chosen-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-height: 30px;
+}
+
+.chosen-chip {
+  background: var(--surface-2);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 14px;
+}
+
+/* Жребий */
+.roulette-letter {
+  width: 112px;
+  height: 112px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, var(--accent), #9c6cff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
+  font-weight: 800;
+  text-transform: uppercase;
+  box-shadow: 0 12px 35px rgba(108, 123, 255, 0.35);
+}
+
+.roulette-player {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* Игровой экран */
+.game-screen {
+  gap: 10px;
+}
+
+.players-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.players-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.player-pill {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 11px;
+  padding: 6px 10px;
+  min-width: 88px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+}
+
+.player-pill.active {
+  border-color: var(--accent);
+  background: rgba(108, 123, 255, 0.14);
+}
+
+.player-pill.eliminated {
+  opacity: 0.35;
+  text-decoration: line-through;
+}
+
+.player-pill.hit {
+  border-color: var(--red);
+  animation: shake 0.32s ease;
+}
+
+.player-pill-name {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 105px;
+}
+
+.player-pill-hearts {
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+/* Таймер */
+.timer-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.timer-track {
+  width: 100%;
+  height: 10px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.timer-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--green);
+  border-radius: 999px;
+  transition: background-color 0.2s ease;
+}
+
+.timer-fill.warn {
+  background: var(--amber);
+}
+
+.timer-fill.danger {
+  background: var(--red);
+}
+
+.timer-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.timer-text {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--text);
+  font-size: 14px;
+}
+
+/* Прошлое слово */
+.last-word-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  text-align: center;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.last-word-text {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.last-word-tail {
+  color: #fcd34d;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Поле ввода с фиксированным префиксом */
+.input-group {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  padding: 5px;
+  gap: 4px;
+}
+
+.input-group.shake {
+  border-color: var(--red);
+  animation: shake 0.3s ease;
+}
+
+.prefix-badge {
+  background: var(--accent);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+  text-transform: lowercase;
+  padding: 8px 13px;
+  border-radius: 10px;
+  letter-spacing: 1px;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.prefix-badge.double {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+}
+
+.word-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 600;
+  padding: 8px 6px;
+  outline: none;
+}
+
+.word-input::placeholder {
+  color: #5d6987;
+  font-weight: 400;
+  font-size: 16px;
+}
+
+.btn-send {
+  background: var(--accent-strong);
+  color: #fff;
+  border: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-send:active {
+  transform: scale(0.94);
+}
+
+/* 5 ошибок */
+.mistakes-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.mistakes-row {
+  display: flex;
+  gap: 8px;
+}
+
+.mistake-slot {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+  color: transparent;
+  transition: all 0.18s ease;
+}
+
+.mistake-slot.used {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.feedback {
+  min-height: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.feedback.error {
+  color: #fca5a5;
+}
+
+.feedback.success {
+  color: #86efac;
+}
+
+.feedback.info {
+  color: #fcd34d;
+}
+
+/* История последних слов */
+.history-block {
+  margin-top: 2px;
+}
+
+.history-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.history-chip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.history-chip strong {
+  color: var(--text);
+}
+
+/* Оверлей передачи хода */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 12, 18, 0.88);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 50;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.overlay-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 24px 18px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ready-hint {
+  font-size: 16px;
+}
+
+.ready-hint strong {
+  color: #fcd34d;
+  text-transform: uppercase;
+  font-size: 20px;
+}
+
+/* Победа */
+.trophy {
+  font-size: 54px;
+}
+
+.winner-name {
+  font-size: 30px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stat-card strong {
+  font-size: 18px;
+}
+
+.standings-list {
+  text-align: left;
+  gap: 8px;
+}
+
+.standing-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.standing-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.gameover-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-4px); }
+  85% { transform: translateX(4px); }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- ЭКРАН 1: ЛОББИ -->
+    <section id="screen-lobby" class="screen active">
+      <header class="lobby-header">
+        <div class="logo-badge">А→Я</div>
+        <h1>Слова</h1>
+        <p class="subtitle">Шаг 1 · Локальная комната на 2–6 игроков</p>
+      </header>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Игроки (<span id="players-count">2</span>/6)</h2>
+          <button id="btn-add-player" class="btn btn-small btn-secondary" type="button">+ Игрок</button>
+        </div>
+        <div id="players-list" class="players-editor"></div>
+      </div>
+
+      <div class="card">
+        <label class="toggle-row">
+          <span>
+            <strong>Пауза при передаче хода</strong>
+            <small>Удобно, если передаёте один телефон по кругу</small>
+          </span>
+          <input id="opt-confirm-turn" type="checkbox" />
+        </label>
+
+        <div class="dict-bar">
+          <span id="dict-status" class="dict-status">Загрузка словаря...</span>
+          <label class="btn btn-small btn-ghost" for="dict-file-input">Свой .txt</label>
+          <input id="dict-file-input" type="file" accept=".txt" hidden />
+        </div>
+      </div>
+
+      <div class="rules-mini">
+        <span>❤️ 3 сердца</span>
+        <span>✕ 5 ошибок/ход</span>
+        <span>⏱ 15→7 сек</span>
+        <span>🔤 2 буквы после 20 слов</span>
+      </div>
+
+      <button id="btn-start-game" class="btn btn-primary btn-lg" type="button" disabled>
+        Начать игру
+      </button>
+    </section>
+
+    <!-- ЭКРАН 2: ВЫБОР СТАРТОВЫХ БУКВ -->
+    <section id="screen-picking" class="screen">
+      <div class="screen-top">
+        <span id="picking-progress" class="badge">Игрок 1 из 2</span>
+        <button id="btn-picking-back" class="btn-icon" type="button" aria-label="В лобби">✕</button>
+      </div>
+
+      <div class="picking-header">
+        <h2 id="picking-player-name">Игрок 1</h2>
+        <p class="subtitle">Выберите любую стартовую букву</p>
+      </div>
+
+      <div id="letter-grid" class="letter-grid"></div>
+
+      <div class="chosen-preview">
+        <span class="muted">Выбранные буквы:</span>
+        <div id="chosen-letters-preview" class="chosen-chips"></div>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 3: ЖРЕБИЙ -->
+    <section id="screen-roulette" class="screen centered-screen">
+      <p class="subtitle">Выбираем стартовую букву и первого игрока...</p>
+      <div id="roulette-letter" class="roulette-letter">А</div>
+      <div id="roulette-player" class="roulette-player">Игрок 1</div>
+    </section>
+
+    <!-- ЭКРАН 4: ИГРА -->
+    <section id="screen-game" class="screen game-screen">
+      <div class="game-topbar">
+        <div class="top-stats">
+          <span id="stat-words" class="badge">Слов: 0</span>
+          <span id="stat-mode" class="badge badge-accent">1 буква</span>
+        </div>
+        <button id="btn-exit-game" class="btn-icon" type="button" aria-label="Выйти в лобби">✕</button>
+      </div>
+
+      <!-- Лента игроков -->
+      <div id="game-players" class="players-strip"></div>
+
+      <!-- Таймер -->
+      <div class="timer-block">
+        <div class="timer-track">
+          <div id="timer-bar-fill" class="timer-fill"></div>
+        </div>
+        <div class="timer-meta">
+          <span id="active-turn-label">Ходит: —</span>
+          <span id="timer-text" class="timer-text">15.0 с</span>
+        </div>
+      </div>
+
+      <!-- Прошлое слово -->
+      <div id="last-word-box" class="last-word-box">
+        <span class="muted">Первое слово раунда</span>
+      </div>
+
+      <!-- Ввод слова -->
+      <form id="word-form" class="input-form" autocomplete="off">
+        <div id="input-group" class="input-group">
+          <span id="prefix-badge" class="prefix-badge">А</span>
+          <input
+            id="word-input"
+            class="word-input"
+            type="text"
+            inputmode="text"
+            enterkeyhint="send"
+            placeholder="допишите слово..."
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+          />
+          <button id="btn-submit-word" class="btn-send" type="submit" aria-label="Отправить">➤</button>
+        </div>
+      </form>
+
+      <!-- 5 ошибок и обратная связь -->
+      <div class="mistakes-block">
+        <div id="mistakes-row" class="mistakes-row" aria-label="Ошибки за ход"></div>
+        <div id="feedback-msg" class="feedback" role="status"></div>
+      </div>
+
+      <!-- Последние слова -->
+      <div class="history-block">
+        <div id="history-chips" class="history-chips"></div>
+      </div>
+
+      <!-- Оверлей передачи хода (если включена опция) -->
+      <div id="ready-overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <p class="subtitle">Передайте телефон</p>
+          <h2 id="ready-player-name">Игрок 2</h2>
+          <p id="ready-prefix-hint" class="ready-hint">Нужно слово на: <strong>А</strong></p>
+          <button id="btn-ready-go" class="btn btn-primary btn-lg" type="button">Я готов</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 5: ПОБЕДА -->
+    <section id="screen-gameover" class="screen centered-screen">
+      <div class="trophy">🏆</div>
+      <p class="subtitle">Победитель</p>
+      <h1 id="winner-name" class="winner-name">Игрок 1</h1>
+      <p id="gameover-subtitle" class="subtitle"></p>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Всего слов</span>
+          <strong id="stat-total-words">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Самое длинное</span>
+          <strong id="stat-longest-word">—</strong>
+        </div>
+      </div>
+
+      <div id="final-standings" class="card standings-list"></div>
+
+      <div class="gameover-actions">
+        <button id="btn-rematch" class="btn btn-primary btn-lg" type="button">Реванш</button>
+        <button id="btn-to-lobby" class="btn btn-secondary btn-lg" type="button">В лобби</button>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+window.WordGame = window.WordGame || {};
+
+window.WordGame.Dictionary = (function () {
+  const FORBIDDEN_LETTERS = new Set(['ь', 'ъ', 'ы', 'й']);
+  const PLAYABLE_LETTERS = [
+    'а', 'б', 'в', 'г', 'д', 'е', 'ж', 'з', 'и', 'к', 'л', 'м', 'н', 'о',
+    'п', 'р', 'с', 'т', 'у', 'ф', 'х', 'ц', 'ч', 'ш', 'щ', 'э', 'ю', 'я'
+  ];
+
+  // Запасной мини-словарь на случай открытия index.html напрямую без сервера (file://)
+  const FALLBACK_WORDS_RAW = `
+абрикос автобус автор апельсин арбуз армия астана астра атлас афиша
+бабушка банан банка баран башня бегать белка берег берлин билет блеск блокнот бобр богатый болото большой борщ брат бразилия бумага буря быстрый
+вагон ваза варенье ведро вена ветер вечер весна вещь видеть вилка вишня вода воздух вокзал волк волна ворон восемь вопрос ворота время второй выдра высокий
+газета гараж гвоздь германия гитара глаз глубокий гнездо говорить год голова голод голубь гора город горох горячий гранат греция гриб гроза груша грузия гусь
+давать два дверь двойка девять день дерево десять диван дикий длинный добрый дождь дом дорога дорогой друг дуб думать дым дыня
+еда еж ежевика ель енот ереван ехать
+жаба жадный жара ждать желание желтый жемчуг женщина живой жираф жизнь жук журнал
+забор завод задача закат закон замок запад заяц звезда зверь звонок звук здание здоровье зеленый земля зеркало зима злой змея знать золото зуб
+игра играть игла идея изба икра индия инженер интерес интернет ирис испания история италия
+кабан казань казахстан каждый какао камень канада капуста карандаш карета карман карта картина катер каша квадрат кедр кенгуру киев кино кит китай класс ключ книга ковер коза колбаса колесо колокол комар комната компас конь кора корабль корень корея корзина корова король корона коса космос костер костюм кот котел кошка красивый красный кресло кровать круг кружка крыло крыша кто кукла кукуруза куртка куст кухня
+лампа лапа ласточка лев легкий лед лежать лекарство лес лестница лететь лето лимон липа лиса лист лифт лицо лоб лодка ложка лондон лось лошадь луг лужа лук луна луч лыжа любить любой лягушка
+магазин мадрид майка мак малина маленький мама мандарин марка масло мастер матч машина мебель мед медведь мексика мел мелодия мельница место месяц металл метель метро мечта мешок миллион минск мир миска младший много мокрый молния молоко молоток море морковь мороз москва мост мотор мох мыло мышь мягкий мята мяч
+награда надежда народ насос наука начать наш небо нежный неделя низкий никто нить ничто новый нога нож ножницы номер нора норвегия нос носок нота ночь
+обед обезьяна облако образ обрыв огонь огород огурец одежда одеяло один озеро океан окно олень омск он она они оно опера орел орех оркестр осень осел осло острый остров ответ отель отпуск очки
+палец палка пальма пальто папа папка парад париж парк паром парус паста паук пахать певец пекин пена пенал пение пень первый перо пермь персик песня песок петух петь печка пингвин пирог писать письмо пить пицца планета платок платье плащ плечо плита плод плыть победа погода подарок подруга поезд пожар пойти поле полет полка польша помидор помощь понедельник порт портфель посуда поток потолок поход почта поэт правда прага предмет праздник прибор пример природа причал пробка провод простой прут прыгать пряник птица пуговица пустыня путь пчела пшеница пыль пять
+работа работать радость ракета рама рана рассвет растение ребро ребята редис резать река ремень репа речка рим рис рисовать робот роза россия рот роща рубашка рубль руда рука руль ручей ручка рыба рысь рюкзак ряд
+сад салат салют самара самолет сам сапог сарай саратов сахар свежий свекла сверло свет свеча свитер свобода свой север седло сегодня седьмой семь семья сено сербия сердце серебро серый сестра сеть сидеть сила сильный синий сирень сказка скала скамейка скворец скидка скорый скрипка сладкий след слеза слива слон слово слушать слышать смелый смех смотреть снег снегирь собака сова совет сок солдат солнце соль сом сон сорока сосна соус сочи союз спать спина список спица спорт спросить стакан станция старый стена степь стекло стих сто стол столица сторона стоять страна страус стрела стриж строить струна стул ступень стыд суббота сувенир суд сук сумка сундук суп сурок сухой сцена счастье счет сыр сыч
+таблетка табурет тайна такой такси талант танец танк тарелка тбилиси твердый тверь твой театр телега телефон темнота темный тень теплый терпеть тесто тесть тетрадь тигр тихий товар токио толстый томат томск тонкий тополь топор торт точка трава трактор трамвай трасса тревога третий треск три тропа трость труд труба тула туман тунец тупик турист турция туфля туча ты тыква тысяча тюлень тюльпан тяжелый
+убежать угол уголь удар удача удочка ужин узел узкий украина укроп улитка улица улыбка ум умный умыть универ ураган урок урожай ус успех устать утка утро уфа ухо ученик учитель уют
+фабрика факел факт фанера фара фартук фасоль февраль ферма фермер фиалка фигура физика филин фильм финал финик финляндия финиш флаг флакон фламинго флейта флот фонарь фонтан форма форт фото фрагмент франция фраза фрукт футляр футбол
+халат характер халва хватать хвоя хвост хижина химия хирург хитрый хлеб хлопья хлопок хмурый хобот ход ходить хозяин хоккей холм холод холодный хомяк хор хорек хороший храм храп хребет хруст хрусталь художник худой
+цапля царь цветок цветной цель цена центр цепь цирк цифра цыпленок
+чай чайка чайник час чашка чемодан чемпион человек червяк черепаха черника черный черта чеснок честный четверг четыре чехия чиж чинить число чистый чита читать чугун чудо чужой чулок
+шаг шайба шалаш шапка шар шарф шахматы шахта швабра швеция шелк шепот шерсть шест шесть шея шило шина шип шиповник широкий шишка шкаф школа шлем шнур шов шоколад шорох шоссе шофер шпага шпион шрифт штаб штанга шторм штора штука шуба шум шутка
+щавель щебенка щегол щека щеколда щель щенок щепка щепотка щетка щи щиколотка щипать щипец щит щука щупать
+эвкалипт эгоист экран экватор экзамен экипаж экономика экскурсия эксперт электрик элемент эликсир эмаль эмоция энергия эпоха эра эскиз эскимо эстафета этаж этажерка этикет этюд эффект эхо
+юбилей юбка ювелир юг южный юла юмор юнга юность юный юпитер юрист юрта
+яблоко яблоня ягода ягуар яд ядро язык яйцо якорь яма январь янтарь япония яркий ярмарка ясень ясный ястреб яхта ящерица ящик
+`;
+
+  let wordSet = new Set();
+  let byFirst = new Map();
+  let byTwo = new Map(); // firstLetter -> Map(pair -> words[length >= 3])
+  let loadedSource = '';
+
+  function normalize(str) {
+    return String(str || '')
+      .trim()
+      .toLowerCase()
+      .replace(/ё/g, 'е');
+  }
+
+  function isRussianWord(str) {
+    return /^[а-я]+(?:-[а-я]+)*$/.test(str);
+  }
+
+  function getNextLetter(word) {
+    const clean = normalize(word);
+    for (let i = clean.length - 1; i >= 0; i--) {
+      const ch = clean[i];
+      if (ch !== '-' && !FORBIDDEN_LETTERS.has(ch) && /[а-я]/.test(ch)) {
+        return ch;
+      }
+    }
+    return PLAYABLE_LETTERS[Math.floor(Math.random() * PLAYABLE_LETTERS.length)];
+  }
+
+  function loadFromText(rawText, sourceName) {
+    const nextSet = new Set();
+    const nextByFirst = new Map();
+    const nextByTwo = new Map();
+
+    const tokens = String(rawText || '').split(/[\s,;]+/);
+    for (let i = 0; i < tokens.length; i++) {
+      const w = normalize(tokens[i]);
+      if (w.length < 2 || !isRussianWord(w)) continue;
+      if (nextSet.has(w)) continue;
+      nextSet.add(w);
+
+      const first = w[0];
+      if (!nextByFirst.has(first)) nextByFirst.set(first, []);
+      nextByFirst.get(first).push(w);
+
+      if (w.length >= 3 && w[1] !== '-') {
+        const pair = w.slice(0, 2);
+        if (!nextByTwo.has(first)) nextByTwo.set(first, new Map());
+        const inner = nextByTwo.get(first);
+        if (!inner.has(pair)) inner.set(pair, []);
+        inner.get(pair).push(w);
+      }
+    }
+
+    wordSet = nextSet;
+    byFirst = nextByFirst;
+    byTwo = nextByTwo;
+    loadedSource = sourceName || 'словарь';
+    return wordSet.size;
+  }
+
+  async function loadFromUrl(url) {
+    try {
+      const resp = await fetch(url, { cache: 'no-cache' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const text = await resp.text();
+      const count = loadFromText(text, 'words.txt');
+      if (count < 50) throw new Error('Слишком маленький словарь');
+      return { count, source: loadedSource, isFallback: false };
+    } catch (err) {
+      const count = loadFromText(FALLBACK_WORDS_RAW, 'встроенный стартовый');
+      return { count, source: loadedSource, isFallback: true };
+    }
+  }
+
+  function has(word) {
+    return wordSet.has(normalize(word));
+  }
+
+  function hasUnusedForPrefix(prefix, usedWords) {
+    const p = normalize(prefix);
+    if (p.length === 1) {
+      const list = byFirst.get(p) || [];
+      return list.some((w) => w.length >= 2 && !usedWords.has(w));
+    }
+    if (p.length === 2) {
+      const inner = byTwo.get(p[0]);
+      const list = inner ? inner.get(p) || [] : [];
+      return list.some((w) => w.length >= 3 && !usedWords.has(w));
+    }
+    return false;
+  }
+
+  function pickRandomAvailableSingleLetter(usedWords) {
+    const candidates = PLAYABLE_LETTERS.filter((l) => hasUnusedForPrefix(l, usedWords));
+    if (candidates.length === 0) return null;
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+
+  function pickNextPrefix(lastWord, usedWords, totalAcceptedWords) {
+    const baseLetter = getNextLetter(lastWord);
+
+    // Режим 2 букв включается после 20 засчитанных слов
+    if (totalAcceptedWords >= 20) {
+      const inner = byTwo.get(baseLetter);
+      if (inner) {
+        // Сначала строго >= 200 слов на пару; если буква редкая или словарь стартовый — плавный запасной порог
+        const thresholds = [200, 50, 20, 3, 1];
+        for (let t = 0; t < thresholds.length; t++) {
+          const minCount = thresholds[t];
+          const validPairs = [];
+          inner.forEach((words, pair) => {
+            if (words.length >= minCount) {
+              const hasUnused = words.some((w) => w.length >= 3 && !usedWords.has(w));
+              if (hasUnused) {
+                validPairs.push({ pair, poolSize: words.length });
+              }
+            }
+          });
+          if (validPairs.length > 0) {
+            const chosen = validPairs[Math.floor(Math.random() * validPairs.length)];
+            return {
+              prefix: chosen.pair,
+              mode: 'double',
+              baseLetter,
+              poolSize: chosen.poolSize,
+              thresholdUsed: minCount
+            };
+          }
+        }
+      }
+    }
+
+    // Обычный режим 1 буквы (или запасной, если на 2 буквы не нашлось свободных слов)
+    if (hasUnusedForPrefix(baseLetter, usedWords)) {
+      return {
+        prefix: baseLetter,
+        mode: 'single',
+        baseLetter,
+        poolSize: (byFirst.get(baseLetter) || []).length,
+        thresholdUsed: 0
+      };
+    }
+
+    // Если все слова на baseLetter в словаре закончились — берём любую свободную букву
+    const fallbackLetter = pickRandomAvailableSingleLetter(usedWords);
+    return {
+      prefix: fallbackLetter || baseLetter,
+      mode: 'single',
+      baseLetter: fallbackLetter || baseLetter,
+      poolSize: 0,
+      thresholdUsed: 0,
+      exhaustedFallback: true
+    };
+  }
+
+  return {
+    PLAYABLE_LETTERS,
+    FORBIDDEN_LETTERS,
+    normalize,
+    isRussianWord,
+    getNextLetter,
+    loadFromUrl,
+    loadFromText,
+    has,
+    hasUnusedForPrefix,
+    pickNextPrefix,
+    getSize: () => wordSet.size,
+    getSource: () => loadedSource
+  };
+})();
+
+  </script>
+  <script>
+window.WordGame = window.WordGame || {};
+
+window.WordGame.Engine = (function () {
+  const Dict = window.WordGame.Dictionary;
+
+  const CONFIG = {
+    MIN_PLAYERS: 2,
+    MAX_PLAYERS: 6,
+    START_HEARTS: 3,
+    MAX_MISTAKES: 5,
+    MAX_TIME_SEC: 15,
+    MIN_TIME_SEC: 7,
+    WORDS_PER_STEP: 5,
+    DOUBLE_PREFIX_AFTER: 20
+  };
+
+  let state = createEmptyState();
+  let timerRafId = null;
+  let listeners = {};
+
+  function createEmptyState() {
+    return {
+      phase: 'lobby', // lobby | picking | roulette | playing | gameover
+      players: [],
+      options: { confirmTurn: false },
+      pickingIndex: 0,
+      activePlayerIndex: 0,
+      currentPrefix: '',
+      prefixMode: 'single',
+      wordsCount: 0,
+      usedWords: new Set(),
+      history: [],
+      mistakesUsed: 0,
+      turnDurationSec: CONFIG.MAX_TIME_SEC,
+      turnDeadlineMs: 0,
+      awaitingReady: false,
+      winner: null,
+      lastEventReason: ''
+    };
+  }
+
+  function setListeners(cbs) {
+    listeners = cbs || {};
+  }
+
+  function emit(eventName, payload) {
+    if (typeof listeners[eventName] === 'function') {
+      listeners[eventName](payload, getSnapshot());
+    }
+  }
+
+  function calcTurnDuration(wordsCount) {
+    return Math.max(
+      CONFIG.MIN_TIME_SEC,
+      CONFIG.MAX_TIME_SEC - Math.floor(wordsCount / CONFIG.WORDS_PER_STEP)
+    );
+  }
+
+  function stopTimer() {
+    if (timerRafId !== null) {
+      cancelAnimationFrame(timerRafId);
+      timerRafId = null;
+    }
+  }
+
+  function startTimer() {
+    stopTimer();
+    const durationMs = state.turnDurationSec * 1000;
+    state.turnDeadlineMs = performance.now() + durationMs;
+
+    function tick(now) {
+      if (state.phase !== 'playing' || state.awaitingReady) {
+        timerRafId = null;
+        return;
+      }
+      const remainingMs = Math.max(0, state.turnDeadlineMs - now);
+      emit('onTimerTick', {
+        remainingMs,
+        durationMs,
+        ratio: durationMs > 0 ? remainingMs / durationMs : 0
+      });
+
+      if (remainingMs <= 0) {
+        timerRafId = null;
+        handleTimeout();
+        return;
+      }
+      timerRafId = requestAnimationFrame(tick);
+    }
+
+    timerRafId = requestAnimationFrame(tick);
+  }
+
+  function startLetterPicking(playerNames, options) {
+    stopTimer();
+    const cleanNames = playerNames
+      .map((n, idx) => (String(n || '').trim() || `Игрок ${idx + 1}`))
+      .slice(0, CONFIG.MAX_PLAYERS);
+
+    if (cleanNames.length < CONFIG.MIN_PLAYERS) {
+      return false;
+    }
+
+    state = createEmptyState();
+    state.phase = 'picking';
+    state.options = { confirmTurn: Boolean(options && options.confirmTurn) };
+    state.players = cleanNames.map((name, index) => ({
+      id: 'p' + (index + 1),
+      name,
+      hearts: CONFIG.START_HEARTS,
+      eliminated: false,
+      chosenLetter: '',
+      wordsScored: 0
+    }));
+    state.pickingIndex = 0;
+
+    emit('onStateChange');
+    return true;
+  }
+
+  function pickLetter(letter) {
+    if (state.phase !== 'picking') return null;
+    const clean = Dict.normalize(letter);
+    if (!Dict.PLAYABLE_LETTERS.includes(clean)) return null;
+
+    state.players[state.pickingIndex].chosenLetter = clean;
+    state.pickingIndex++;
+
+    if (state.pickingIndex >= state.players.length) {
+      const chosenPool = state.players.map((p) => p.chosenLetter);
+      const pickedLetter = chosenPool[Math.floor(Math.random() * chosenPool.length)];
+      const firstPlayerIdx = Math.floor(Math.random() * state.players.length);
+
+      state.phase = 'roulette';
+      state.currentPrefix = pickedLetter;
+      state.prefixMode = 'single';
+      state.activePlayerIndex = firstPlayerIdx;
+
+      emit('onRouletteReady', {
+        chosenPool,
+        pickedLetter,
+        firstPlayer: state.players[firstPlayerIdx]
+      });
+      return { done: true, pickedLetter, firstPlayerIdx };
+    }
+
+    emit('onStateChange');
+    return { done: false };
+  }
+
+  function beginMatch() {
+    if (state.phase !== 'roulette') return;
+    state.phase = 'playing';
+    state.mistakesUsed = 0;
+    state.wordsCount = 0;
+    state.turnDurationSec = calcTurnDuration(0);
+    prepareTurn();
+  }
+
+  function prepareTurn() {
+    state.mistakesUsed = 0;
+    state.turnDurationSec = calcTurnDuration(state.wordsCount);
+
+    if (!Dict.hasUnusedForPrefix(state.currentPrefix, state.usedWords)) {
+      const next = Dict.pickNextPrefix(state.currentPrefix, state.usedWords, state.wordsCount);
+      state.currentPrefix = next.prefix;
+      state.prefixMode = next.mode;
+    }
+
+    if (state.options.confirmTurn) {
+      stopTimer();
+      state.awaitingReady = true;
+      emit('onTurnReadyPrompt');
+    } else {
+      state.awaitingReady = false;
+      emit('onTurnStart');
+      startTimer();
+    }
+  }
+
+  function confirmTurnStart() {
+    if (state.phase !== 'playing' || !state.awaitingReady) return;
+    state.awaitingReady = false;
+    emit('onTurnStart');
+    startTimer();
+  }
+
+  function findNextAlivePlayerIndex(fromIndex) {
+    const total = state.players.length;
+    for (let step = 1; step <= total; step++) {
+      const idx = (fromIndex + step) % total;
+      if (!state.players[idx].eliminated) return idx;
+    }
+    return -1;
+  }
+
+  function submitSuffix(rawSuffix) {
+    if (state.phase !== 'playing' || state.awaitingReady) {
+      return { ok: false, burnMistake: false, reason: '' };
+    }
+
+    const suffix = Dict.normalize(rawSuffix);
+    if (!suffix) {
+      return { ok: false, burnMistake: false, reason: 'Допишите окончание слова' };
+    }
+
+    if (!Dict.isRussianWord(suffix)) {
+      return { ok: false, burnMistake: false, reason: 'Пишите только русскими буквами' };
+    }
+
+    const fullWord = state.currentPrefix + suffix;
+
+    if (state.usedWords.has(fullWord)) {
+      return registerMistake(`«${fullWord}» — уже было`);
+    }
+
+    if (!Dict.has(fullWord)) {
+      return registerMistake(`«${fullWord}» — нет в словаре`);
+    }
+
+    stopTimer();
+    const activePlayer = state.players[state.activePlayerIndex];
+    state.usedWords.add(fullWord);
+    state.wordsCount++;
+    activePlayer.wordsScored++;
+
+    const usedPrefix = state.currentPrefix;
+    state.history.unshift({
+      word: fullWord,
+      playerName: activePlayer.name,
+      prefix: usedPrefix
+    });
+
+    const nextPick = Dict.pickNextPrefix(fullWord, state.usedWords, state.wordsCount);
+    const prevMode = state.prefixMode;
+    state.currentPrefix = nextPick.prefix;
+    state.prefixMode = nextPick.mode;
+
+    state.activePlayerIndex = findNextAlivePlayerIndex(state.activePlayerIndex);
+
+    const modeJustSwitched = prevMode === 'single' && nextPick.mode === 'double';
+    emit('onWordAccepted', {
+      word: fullWord,
+      player: activePlayer,
+      nextPrefix: nextPick.prefix,
+      modeJustSwitched
+    });
+
+    prepareTurn();
+    return { ok: true, word: fullWord };
+  }
+
+  function registerMistake(reason) {
+    state.mistakesUsed++;
+    const reachedLimit = state.mistakesUsed >= CONFIG.MAX_MISTAKES;
+
+    if (reachedLimit) {
+      applyHeartLoss(`${reason} (5 из 5 ошибок)`);
+      return { ok: false, burnMistake: true, heartLost: true, reason };
+    }
+
+    emit('onMistake', {
+      reason,
+      mistakesUsed: state.mistakesUsed,
+      maxMistakes: CONFIG.MAX_MISTAKES
+    });
+    return { ok: false, burnMistake: true, heartLost: false, reason };
+  }
+
+  function handleTimeout() {
+    if (state.phase !== 'playing' || state.awaitingReady) return;
+    applyHeartLoss('Время вышло!');
+  }
+
+  function applyHeartLoss(reason) {
+    stopTimer();
+    const loser = state.players[state.activePlayerIndex];
+    loser.hearts = Math.max(0, loser.hearts - 1);
+    const justEliminated = loser.hearts === 0;
+    if (justEliminated) {
+      loser.eliminated = true;
+    }
+    state.lastEventReason = reason;
+
+    const alive = state.players.filter((p) => !p.eliminated);
+    if (alive.length <= 1) {
+      state.phase = 'gameover';
+      state.winner = alive[0] || null;
+      emit('onHeartLost', { player: loser, reason, justEliminated });
+      emit('onGameOver', { winner: state.winner });
+      return;
+    }
+
+    emit('onHeartLost', { player: loser, reason, justEliminated });
+    state.activePlayerIndex = findNextAlivePlayerIndex(state.activePlayerIndex);
+    prepareTurn();
+  }
+
+  function rematch() {
+    const names = state.players.map((p) => p.name);
+    startLetterPicking(names, state.options);
+  }
+
+  function abortToLobby() {
+    stopTimer();
+    state.phase = 'lobby';
+    emit('onStateChange');
+  }
+
+  function getLongestWord() {
+    if (state.history.length === 0) return '—';
+    let best = state.history[0].word;
+    for (let i = 1; i < state.history.length; i++) {
+      if (state.history[i].word.length > best.length) {
+        best = state.history[i].word;
+      }
+    }
+    return best;
+  }
+
+  function getSnapshot() {
+    return {
+      phase: state.phase,
+      players: state.players.map((p) => ({ ...p })),
+      options: { ...state.options },
+      pickingIndex: state.pickingIndex,
+      activePlayerIndex: state.activePlayerIndex,
+      activePlayer: state.players[state.activePlayerIndex] || null,
+      currentPrefix: state.currentPrefix,
+      prefixMode: state.prefixMode,
+      wordsCount: state.wordsCount,
+      history: state.history.slice(0, 8),
+      mistakesUsed: state.mistakesUsed,
+      maxMistakes: CONFIG.MAX_MISTAKES,
+      turnDurationSec: state.turnDurationSec,
+      awaitingReady: state.awaitingReady,
+      winner: state.winner ? { ...state.winner } : null,
+      longestWord: getLongestWord()
+    };
+  }
+
+  return {
+    CONFIG,
+    setListeners,
+    startLetterPicking,
+    pickLetter,
+    beginMatch,
+    confirmTurnStart,
+    submitSuffix,
+    rematch,
+    abortToLobby,
+    getSnapshot
+  };
+})();
+
+  </script>
+  <script>
+(function () {
+  const Dict = window.WordGame.Dictionary;
+  const Engine = window.WordGame.Engine;
+
+  const screens = {
+    lobby: document.getElementById('screen-lobby'),
+    picking: document.getElementById('screen-picking'),
+    roulette: document.getElementById('screen-roulette'),
+    game: document.getElementById('screen-game'),
+    gameover: document.getElementById('screen-gameover')
+  };
+
+  const els = {
+    playersCount: document.getElementById('players-count'),
+    playersList: document.getElementById('players-list'),
+    btnAddPlayer: document.getElementById('btn-add-player'),
+    optConfirmTurn: document.getElementById('opt-confirm-turn'),
+    dictStatus: document.getElementById('dict-status'),
+    dictFileInput: document.getElementById('dict-file-input'),
+    btnStartGame: document.getElementById('btn-start-game'),
+
+    pickingProgress: document.getElementById('picking-progress'),
+    pickingPlayerName: document.getElementById('picking-player-name'),
+    btnPickingBack: document.getElementById('btn-picking-back'),
+    letterGrid: document.getElementById('letter-grid'),
+    chosenPreview: document.getElementById('chosen-letters-preview'),
+
+    rouletteLetter: document.getElementById('roulette-letter'),
+    roulettePlayer: document.getElementById('roulette-player'),
+
+    statWords: document.getElementById('stat-words'),
+    statMode: document.getElementById('stat-mode'),
+    btnExitGame: document.getElementById('btn-exit-game'),
+    gamePlayers: document.getElementById('game-players'),
+    timerBarFill: document.getElementById('timer-bar-fill'),
+    activeTurnLabel: document.getElementById('active-turn-label'),
+    timerText: document.getElementById('timer-text'),
+    lastWordBox: document.getElementById('last-word-box'),
+    wordForm: document.getElementById('word-form'),
+    inputGroup: document.getElementById('input-group'),
+    prefixBadge: document.getElementById('prefix-badge'),
+    wordInput: document.getElementById('word-input'),
+    mistakesRow: document.getElementById('mistakes-row'),
+    feedbackMsg: document.getElementById('feedback-msg'),
+    historyChips: document.getElementById('history-chips'),
+
+    readyOverlay: document.getElementById('ready-overlay'),
+    readyPlayerName: document.getElementById('ready-player-name'),
+    readyPrefixHint: document.getElementById('ready-prefix-hint'),
+    btnReadyGo: document.getElementById('btn-ready-go'),
+
+    winnerName: document.getElementById('winner-name'),
+    gameoverSubtitle: document.getElementById('gameover-subtitle'),
+    statTotalWords: document.getElementById('stat-total-words'),
+    statLongestWord: document.getElementById('stat-longest-word'),
+    finalStandings: document.getElementById('final-standings'),
+    btnRematch: document.getElementById('btn-rematch'),
+    btnToLobby: document.getElementById('btn-to-lobby')
+  };
+
+  let lobbyPlayers = ['Игрок 1', 'Игрок 2'];
+  let rouletteTimerId = null;
+  let lastHitPlayerId = null;
+
+  function showScreen(name) {
+    Object.keys(screens).forEach((key) => {
+      screens[key].classList.toggle('active', key === name);
+    });
+  }
+
+  function renderLobbyPlayers() {
+    els.playersCount.textContent = String(lobbyPlayers.length);
+    els.btnAddPlayer.disabled = lobbyPlayers.length >= Engine.CONFIG.MAX_PLAYERS;
+    els.playersList.innerHTML = '';
+
+    lobbyPlayers.forEach((name, index) => {
+      const row = document.createElement('div');
+      row.className = 'player-row';
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.maxLength = 18;
+      input.value = name;
+      input.placeholder = `Игрок ${index + 1}`;
+      input.addEventListener('input', (e) => {
+        lobbyPlayers[index] = e.target.value;
+      });
+      row.appendChild(input);
+
+      if (lobbyPlayers.length > Engine.CONFIG.MIN_PLAYERS) {
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'btn-remove';
+        rm.textContent = '✕';
+        rm.setAttribute('aria-label', 'Удалить игрока');
+        rm.addEventListener('click', () => {
+          lobbyPlayers.splice(index, 1);
+          renderLobbyPlayers();
+        });
+        row.appendChild(rm);
+      }
+
+      els.playersList.appendChild(row);
+    });
+  }
+
+  function buildLetterGrid() {
+    els.letterGrid.innerHTML = '';
+    Dict.PLAYABLE_LETTERS.forEach((letter) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'letter-btn';
+      btn.textContent = letter;
+      btn.addEventListener('click', () => {
+        Engine.pickLetter(letter);
+      });
+      els.letterGrid.appendChild(btn);
+    });
+  }
+
+  function renderPicking(snap) {
+    showScreen('picking');
+    const current = snap.players[snap.pickingIndex];
+    els.pickingProgress.textContent = `Игрок ${snap.pickingIndex + 1} из ${snap.players.length}`;
+    els.pickingPlayerName.textContent = current ? current.name : '';
+
+    els.chosenPreview.innerHTML = '';
+    snap.players.forEach((p) => {
+      if (!p.chosenLetter) return;
+      const chip = document.createElement('span');
+      chip.className = 'chosen-chip';
+      chip.textContent = `${p.name}: ${p.chosenLetter}`;
+      els.chosenPreview.appendChild(chip);
+    });
+  }
+
+  function runRoulette(payload, snap) {
+    clearInterval(rouletteTimerId);
+    showScreen('roulette');
+
+    const letters = payload.chosenPool;
+    const names = snap.players.map((p) => p.name);
+    let ticks = 0;
+
+    rouletteTimerId = setInterval(() => {
+      ticks++;
+      if (ticks < 14) {
+        els.rouletteLetter.textContent = letters[ticks % letters.length];
+        els.roulettePlayer.textContent = names[ticks % names.length];
+      } else {
+        clearInterval(rouletteTimerId);
+        rouletteTimerId = null;
+        els.rouletteLetter.textContent = payload.pickedLetter;
+        els.roulettePlayer.textContent = `Начинает: ${payload.firstPlayer.name}`;
+        setTimeout(() => {
+          Engine.beginMatch();
+        }, 750);
+      }
+    }, 90);
+  }
+
+  function renderGame(snap) {
+    showScreen('game');
+
+    els.statWords.textContent = `Слов: ${snap.wordsCount}`;
+    const isDouble = snap.prefixMode === 'double';
+    els.statMode.textContent = isDouble ? '2 буквы (20+)' : '1 буква';
+    els.statMode.className = 'badge ' + (isDouble ? 'badge-double' : 'badge-accent');
+
+    els.gamePlayers.innerHTML = '';
+    snap.players.forEach((p, idx) => {
+      const pill = document.createElement('div');
+      pill.className = 'player-pill';
+      if (idx === snap.activePlayerIndex && !p.eliminated) pill.classList.add('active');
+      if (p.eliminated) pill.classList.add('eliminated');
+      if (p.id === lastHitPlayerId) pill.classList.add('hit');
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'player-pill-name';
+      nameEl.textContent = p.name;
+
+      const heartsEl = document.createElement('div');
+      heartsEl.className = 'player-pill-hearts';
+      heartsEl.textContent =
+        '❤️'.repeat(p.hearts) + '🖤'.repeat(Math.max(0, Engine.CONFIG.START_HEARTS - p.hearts));
+
+      pill.appendChild(nameEl);
+      pill.appendChild(heartsEl);
+      els.gamePlayers.appendChild(pill);
+    });
+    lastHitPlayerId = null;
+
+    const activePill = els.gamePlayers.querySelector('.player-pill.active');
+    if (activePill) {
+      activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+
+    els.activeTurnLabel.textContent = snap.activePlayer ? `Ходит: ${snap.activePlayer.name}` : '';
+    els.prefixBadge.textContent = snap.currentPrefix;
+    els.prefixBadge.classList.toggle('double', isDouble);
+
+    if (snap.history.length === 0) {
+      els.lastWordBox.innerHTML = `<span class="muted">Первое слово раунда — буква «${snap.currentPrefix.toUpperCase()}»</span>`;
+    } else {
+      const prevWord = snap.history[0].word;
+      const tailChar = Dict.getNextLetter(prevWord);
+      const tailIdx = findLastMatchingIndex(prevWord, tailChar);
+      const before = escapeHtml(prevWord.slice(0, tailIdx));
+      const hit = escapeHtml(prevWord[tailIdx] || '');
+      const after = escapeHtml(prevWord.slice(tailIdx + 1));
+      els.lastWordBox.innerHTML =
+        `<span class="muted">Прошлое:</span> <span class="last-word-text">${before}<span class="last-word-tail">${hit}</span>${after}</span>`;
+    }
+
+    renderMistakes(snap.mistakesUsed, snap.maxMistakes);
+
+    els.historyChips.innerHTML = '';
+    snap.history.slice(0, 6).forEach((item) => {
+      const chip = document.createElement('span');
+      chip.className = 'history-chip';
+      chip.innerHTML = `<strong>${escapeHtml(item.word)}</strong> · ${escapeHtml(item.playerName)}`;
+      els.historyChips.appendChild(chip);
+    });
+
+    if (snap.awaitingReady && snap.activePlayer) {
+      els.readyPlayerName.textContent = snap.activePlayer.name;
+      els.readyPrefixHint.innerHTML = `Напишите слово на: <strong>${escapeHtml(snap.currentPrefix)}</strong>`;
+      els.readyOverlay.classList.remove('hidden');
+      els.timerBarFill.style.width = '100%';
+      els.timerBarFill.className = 'timer-fill';
+      els.timerText.textContent = `${snap.turnDurationSec.toFixed(1)} с`;
+    } else {
+      els.readyOverlay.classList.add('hidden');
+    }
+  }
+
+  function renderMistakes(used, max) {
+    els.mistakesRow.innerHTML = '';
+    for (let i = 0; i < max; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'mistake-slot' + (i < used ? ' used' : '');
+      slot.textContent = '✕';
+      els.mistakesRow.appendChild(slot);
+    }
+  }
+
+  function setFeedback(text, type) {
+    els.feedbackMsg.textContent = text || '';
+    els.feedbackMsg.className = 'feedback' + (type ? ' ' + type : '');
+  }
+
+  function triggerShake() {
+    els.inputGroup.classList.remove('shake');
+    void els.inputGroup.offsetWidth;
+    els.inputGroup.classList.add('shake');
+  }
+
+  function renderTimer(payload) {
+    const pct = Math.max(0, Math.min(100, payload.ratio * 100));
+    els.timerBarFill.style.width = pct + '%';
+
+    const sec = payload.remainingMs / 1000;
+    els.timerText.textContent = sec.toFixed(1) + ' с';
+
+    els.timerBarFill.classList.remove('warn', 'danger');
+    if (sec <= 3.5) {
+      els.timerBarFill.classList.add('danger');
+    } else if (sec <= 7) {
+      els.timerBarFill.classList.add('warn');
+    }
+  }
+
+  function renderGameOver(snap) {
+    showScreen('gameover');
+    els.readyOverlay.classList.add('hidden');
+
+    els.winnerName.textContent = snap.winner ? snap.winner.name : 'Ничья';
+    els.gameoverSubtitle.textContent = snap.winner
+      ? `Осталось сердец: ${'❤️'.repeat(snap.winner.hearts)}`
+      : '';
+    els.statTotalWords.textContent = String(snap.wordsCount);
+    els.statLongestWord.textContent = snap.longestWord;
+
+    const sorted = [...snap.players].sort((a, b) => {
+      if (b.hearts !== a.hearts) return b.hearts - a.hearts;
+      return b.wordsScored - a.wordsScored;
+    });
+
+    els.finalStandings.innerHTML = '';
+    sorted.forEach((p, idx) => {
+      const row = document.createElement('div');
+      row.className = 'standing-row';
+      row.innerHTML = `
+        <span><strong>${idx + 1}. ${escapeHtml(p.name)}</strong></span>
+        <span>${p.wordsScored} слов · ${p.hearts > 0 ? '❤️'.repeat(p.hearts) : 'выбыл'}</span>
+      `;
+      els.finalStandings.appendChild(row);
+    });
+  }
+
+  function findLastMatchingIndex(word, targetChar) {
+    for (let i = word.length - 1; i >= 0; i--) {
+      if (word[i] === targetChar) return i;
+    }
+    return Math.max(0, word.length - 1);
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  Engine.setListeners({
+    onStateChange(_, snap) {
+      if (snap.phase === 'lobby') showScreen('lobby');
+      else if (snap.phase === 'picking') renderPicking(snap);
+    },
+    onRouletteReady(payload, snap) {
+      runRoulette(payload, snap);
+    },
+    onTurnReadyPrompt(_, snap) {
+      els.wordInput.value = '';
+      renderGame(snap);
+    },
+    onTurnStart(_, snap) {
+      els.wordInput.value = '';
+      renderGame(snap);
+      els.wordInput.focus();
+    },
+    onTimerTick(payload) {
+      renderTimer(payload);
+    },
+    onWordAccepted(payload) {
+      if (payload.modeJustSwitched) {
+        setFeedback(`🔥 20 слов пройдено! Теперь по 2 буквы`, 'info');
+      } else {
+        setFeedback(`✓ ${payload.word}`, 'success');
+      }
+    },
+    onMistake(payload) {
+      renderMistakes(payload.mistakesUsed, payload.maxMistakes);
+      setFeedback(`${payload.reason} (ошибка ${payload.mistakesUsed}/${payload.maxMistakes})`, 'error');
+      triggerShake();
+      els.wordInput.value = '';
+      els.wordInput.focus();
+    },
+    onHeartLost(payload) {
+      lastHitPlayerId = payload.player.id;
+      const msg = payload.justEliminated
+        ? `💔 ${payload.player.name}: ${payload.reason} — выбывает!`
+        : `💔 ${payload.player.name}: ${payload.reason} (−1 сердце)`;
+      setFeedback(msg, 'error');
+    },
+    onGameOver(_, snap) {
+      renderGameOver(snap);
+    }
+  });
+
+  els.btnAddPlayer.addEventListener('click', () => {
+    if (lobbyPlayers.length >= Engine.CONFIG.MAX_PLAYERS) return;
+    lobbyPlayers.push(`Игрок ${lobbyPlayers.length + 1}`);
+    renderLobbyPlayers();
+  });
+
+  els.btnStartGame.addEventListener('click', () => {
+    setFeedback('', '');
+    Engine.startLetterPicking(lobbyPlayers, {
+      confirmTurn: els.optConfirmTurn.checked
+    });
+  });
+
+  els.btnPickingBack.addEventListener('click', () => {
+    Engine.abortToLobby();
+  });
+
+  els.btnExitGame.addEventListener('click', () => {
+    clearInterval(rouletteTimerId);
+    Engine.abortToLobby();
+  });
+
+  els.btnReadyGo.addEventListener('click', () => {
+    Engine.confirmTurnStart();
+    els.wordInput.focus();
+  });
+
+  els.wordForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const res = Engine.submitSuffix(els.wordInput.value);
+    if (!res.ok && !res.burnMistake && res.reason) {
+      setFeedback(res.reason, 'info');
+      triggerShake();
+      els.wordInput.focus();
+    }
+  });
+
+  els.btnRematch.addEventListener('click', () => {
+    setFeedback('', '');
+    Engine.rematch();
+  });
+
+  els.btnToLobby.addEventListener('click', () => {
+    Engine.abortToLobby();
+  });
+
+  els.dictFileInput.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const count = Dict.loadFromText(reader.result, file.name);
+      els.dictStatus.textContent = `Словарь: ${count.toLocaleString('ru-RU')} слов (${file.name})`;
+      els.dictStatus.classList.add('ok');
+      els.btnStartGame.disabled = count < 20;
+    };
+    reader.readAsText(file, 'utf-8');
+  });
+
+  renderLobbyPlayers();
+  buildLetterGrid();
+
+  Dict.loadFromUrl('data/words.txt').then((res) => {
+    els.dictStatus.textContent = res.isFallback
+      ? `Словарь: ${res.count} слов (стартовый режим)`
+      : `Словарь: ${res.count.toLocaleString('ru-RU')} слов (${res.source})`;
+    els.dictStatus.classList.add('ok');
+    els.btnStartGame.disabled = false;
+  });
+})();
+
+  </script>
+</body>
+</html>
