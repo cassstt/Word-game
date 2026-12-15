@@ -1,9 +1,10 @@
 <!DOCTYPE html>
+<!-- Слова Онлайн (Firebase + 1 телефон) -->
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Слова Онлайн — MVP</title>
+  <title>Слова Онлайн</title>
   <style>
 :root {
   --bg: #0e1118;
@@ -39,7 +40,7 @@ html, body {
   max-width: 520px;
   margin: 0 auto;
   min-height: 100dvh;
-  padding: env(safe-area-inset-top, 12px) 14px env(safe-area-inset-bottom, 16px);
+  padding: env(safe-area-inset-top, 12px) 14px env(safe-area-inset-bottom, 18px);
   display: flex;
   flex-direction: column;
 }
@@ -47,9 +48,9 @@ html, body {
 .screen {
   display: none;
   flex-direction: column;
-  gap: 14px;
+  gap: 13px;
   flex: 1;
-  padding-top: 8px;
+  padding-top: 6px;
 }
 
 .screen.active {
@@ -62,7 +63,7 @@ html, body {
   text-align: center;
 }
 
-h1, h2, p {
+h1, h2, h3, p {
   margin: 0;
 }
 
@@ -76,10 +77,14 @@ h1, h2, p {
   font-size: 13px;
 }
 
-/* Лобби */
+.hidden {
+  display: none !important;
+}
+
+/* Шапка и карточки */
 .lobby-header {
   text-align: center;
-  padding: 8px 0 4px;
+  padding: 6px 0 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -103,7 +108,7 @@ h1, h2, p {
   padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 11px;
   width: 100%;
 }
 
@@ -111,12 +116,140 @@ h1, h2, p {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .card-head h2 {
   font-size: 16px;
 }
 
+/* Поля ввода */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field label {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.text-input {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 11px 12px;
+  font-size: 16px;
+  outline: none;
+  font-family: inherit;
+}
+
+.text-input:focus {
+  border-color: var(--accent);
+}
+
+.code-input {
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* Табы */
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--surface-2);
+  border-radius: 11px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.tab-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Профиль в меню */
+.profile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.profile-name {
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-tag {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.profile-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Баннеры */
+.notice {
+  border-radius: 11px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.notice-warn {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+
+.notice-error {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.notice-info {
+  background: rgba(108, 123, 255, 0.15);
+  border: 1px solid rgba(108, 123, 255, 0.45);
+  color: #c7d2fe;
+}
+
+/* Локальный редактор игроков */
 .players-editor {
   display: flex;
   flex-direction: column;
@@ -174,8 +307,6 @@ h1, h2, p {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
 }
 
 .dict-status {
@@ -191,7 +322,7 @@ h1, h2, p {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .rules-mini span {
@@ -211,6 +342,7 @@ h1, h2, p {
   cursor: pointer;
   transition: transform 0.08s ease, opacity 0.15s ease;
   font-family: inherit;
+  text-align: center;
 }
 
 .btn:active:not(:disabled) {
@@ -239,14 +371,20 @@ h1, h2, p {
   border: 1px solid var(--border);
 }
 
+.btn-danger {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
 .btn-lg {
   width: 100%;
-  padding: 15px 18px;
+  padding: 14px 18px;
   font-size: 16px;
 }
 
 .btn-small {
-  padding: 7px 12px;
+  padding: 7px 11px;
   font-size: 13px;
   border-radius: 9px;
 }
@@ -274,6 +412,93 @@ h1, h2, p {
   cursor: pointer;
 }
 
+.row-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.row-actions > * {
+  flex: 1;
+}
+
+/* Онлайн-комната (лобби) */
+.room-code-box {
+  background: var(--surface-2);
+  border: 1px dashed var(--accent);
+  border-radius: 14px;
+  padding: 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.room-code-value {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 5px;
+  color: #fff;
+}
+
+.online-players-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.online-player-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.online-player-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+
+.status-dot.offline {
+  background: #64748b;
+}
+
+.online-player-name {
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.role-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(108, 123, 255, 0.2);
+  color: #c7d2fe;
+  flex-shrink: 0;
+}
+
+.role-tag.me {
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+
 /* Выбор букв */
 .screen-top, .game-topbar {
   display: flex;
@@ -284,7 +509,7 @@ h1, h2, p {
 
 .top-stats {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -292,9 +517,9 @@ h1, h2, p {
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text);
-  padding: 6px 11px;
+  padding: 6px 10px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -308,6 +533,12 @@ h1, h2, p {
   background: rgba(245, 158, 11, 0.2);
   border-color: rgba(245, 158, 11, 0.55);
   color: #fcd34d;
+}
+
+.badge-online {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #86efac;
 }
 
 .picking-header {
@@ -335,10 +566,21 @@ h1, h2, p {
   cursor: pointer;
 }
 
-.letter-btn:active {
+.letter-btn:active:not(:disabled) {
   background: var(--accent);
   border-color: var(--accent);
   transform: scale(0.94);
+}
+
+.letter-btn.selected {
+  background: var(--accent);
+  border-color: #a5b4fc;
+  color: #fff;
+}
+
+.letter-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .chosen-preview {
@@ -364,8 +606,12 @@ h1, h2, p {
   padding: 4px 10px;
   border-radius: 8px;
   font-weight: 700;
-  text-transform: uppercase;
-  font-size: 14px;
+  font-size: 13px;
+}
+
+.chosen-chip.pending {
+  border-color: var(--border);
+  color: var(--muted);
 }
 
 /* Жребий */
@@ -410,17 +656,17 @@ h1, h2, p {
   border: 1.5px solid var(--border);
   border-radius: 11px;
   padding: 6px 10px;
-  min-width: 88px;
+  min-width: 92px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  transition: border-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+  transition: border-color 0.2s ease, opacity 0.2s ease;
 }
 
 .player-pill.active {
   border-color: var(--accent);
-  background: rgba(108, 123, 255, 0.14);
+  background: rgba(108, 123, 255, 0.16);
 }
 
 .player-pill.eliminated {
@@ -433,13 +679,19 @@ h1, h2, p {
   animation: shake 0.32s ease;
 }
 
+.player-pill-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .player-pill-name {
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 105px;
+  max-width: 96px;
 }
 
 .player-pill-hearts {
@@ -493,7 +745,7 @@ h1, h2, p {
   font-size: 14px;
 }
 
-/* Прошлое слово (безопасный перенос для длинных слов 10–30+ букв) */
+/* Прошлое слово */
 .last-word-box {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -522,7 +774,7 @@ h1, h2, p {
   text-underline-offset: 3px;
 }
 
-/* Поле ввода с фиксированным префиксом */
+/* Ввод слова */
 .input-group {
   display: flex;
   align-items: center;
@@ -531,6 +783,11 @@ h1, h2, p {
   border-radius: 14px;
   padding: 5px;
   gap: 4px;
+}
+
+.input-group.locked {
+  border-color: var(--border);
+  opacity: 0.65;
 }
 
 .input-group.shake {
@@ -570,7 +827,7 @@ h1, h2, p {
 .word-input::placeholder {
   color: #5d6987;
   font-weight: 400;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .btn-send {
@@ -585,7 +842,12 @@ h1, h2, p {
   flex-shrink: 0;
 }
 
-.btn-send:active {
+.btn-send:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-send:active:not(:disabled) {
   transform: scale(0.94);
 }
 
@@ -644,7 +906,7 @@ h1, h2, p {
   color: #fcd34d;
 }
 
-/* История последних слов */
+/* История */
 .history-block {
   margin-top: 2px;
 }
@@ -671,7 +933,7 @@ h1, h2, p {
   color: var(--text);
 }
 
-/* Оверлей передачи хода */
+/* Оверлей передачи хода (локальный режим) */
 .overlay {
   position: fixed;
   inset: 0;
@@ -682,10 +944,6 @@ h1, h2, p {
   justify-content: center;
   padding: 20px;
   z-index: 50;
-}
-
-.overlay.hidden {
-  display: none;
 }
 
 .overlay-card {
@@ -783,37 +1041,116 @@ h1, h2, p {
   70% { transform: translateX(-4px); }
   85% { transform: translateX(4px); }
 }
-
   </style>
 </head>
 <body>
   <div class="app">
 
-    <!-- ЭКРАН 1: ЛОББИ -->
-    <section id="screen-lobby" class="screen active">
+    <!-- ЭКРАН 1: ГЛАВНОЕ МЕНЮ (ОНЛАЙН + ЛОКАЛЬНО) -->
+    <section id="screen-menu" class="screen active">
       <header class="lobby-header">
         <div class="logo-badge">А→Я</div>
-        <h1>Слова</h1>
-        <p class="subtitle">Шаг 1 · Локальная комната на 2–6 игроков</p>
+        <h1>Слова Онлайн</h1>
+        <p class="subtitle">Комнаты на 2–6 игроков с разных телефонов</p>
       </header>
 
-      <div class="card">
-        <div class="card-head">
-          <h2>Игроки (<span id="players-count">2</span>/6)</h2>
-          <button id="btn-add-player" class="btn btn-small btn-secondary" type="button">+ Игрок</button>
+      <!-- Панель профиля (показывается, когда выполнен вход в Firebase) -->
+      <div id="profile-bar" class="profile-bar hidden">
+        <div class="profile-info">
+          <span id="profile-name" class="profile-name">—</span>
+          <span id="profile-tag" class="profile-tag">—</span>
         </div>
-        <div id="players-list" class="players-editor"></div>
+        <div class="profile-actions">
+          <button id="btn-logout" class="btn btn-small btn-secondary" type="button">Выйти</button>
+        </div>
       </div>
 
-      <div class="card">
-        <label class="toggle-row">
-          <span>
-            <strong>Пауза при передаче хода</strong>
-            <small>Удобно, если передаёте один телефон по кругу</small>
-          </span>
-          <input id="opt-confirm-turn" type="checkbox" />
-        </label>
+      <!-- Переключатель Онлайн / На одном телефоне -->
+      <div class="tabs">
+        <button id="tab-online" class="tab-btn active" type="button">🌐 Онлайн</button>
+        <button id="tab-local" class="tab-btn" type="button">📱 1 телефон</button>
+      </div>
 
+      <!-- ПАНЕЛЬ ОНЛАЙН -->
+      <div id="panel-online" style="display:flex; flex-direction:column; gap:12px;">
+        <div id="firebase-warning" class="notice notice-warn hidden"></div>
+        <div id="online-error" class="notice notice-error hidden"></div>
+
+        <!-- Форма входа / регистрации -->
+        <div id="auth-card" class="card hidden">
+          <div class="tabs">
+            <button id="auth-tab-login" class="tab-btn active" type="button">Вход</button>
+            <button id="auth-tab-register" class="tab-btn" type="button">Регистрация</button>
+          </div>
+
+          <form id="auth-form" style="display:flex; flex-direction:column; gap:10px;">
+            <div id="auth-name-field" class="field hidden">
+              <label for="auth-name">Ваш ник в игре</label>
+              <input id="auth-name" class="text-input" type="text" maxlength="16" placeholder="Например, Алекс" />
+            </div>
+
+            <div class="field">
+              <label for="auth-email">Email</label>
+              <input id="auth-email" class="text-input" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" required />
+            </div>
+
+            <div class="field">
+              <label for="auth-password">Пароль (от 6 символов)</label>
+              <input id="auth-password" class="text-input" type="password" minlength="6" autocomplete="current-password" placeholder="••••••" required />
+            </div>
+
+            <button id="btn-auth-submit" class="btn btn-primary btn-lg" type="submit">Войти</button>
+          </form>
+        </div>
+
+        <!-- Действия онлайн-комнат (когда вошли в аккаунт) -->
+        <div id="online-actions-card" class="card hidden">
+          <button id="btn-create-room" class="btn btn-primary btn-lg" type="button" disabled>
+            Создать комнату (2–6 игроков)
+          </button>
+
+          <div style="border-top:1px solid var(--border); padding-top:12px; display:flex; flex-direction:column; gap:8px;">
+            <label for="join-room-code" class="muted">Есть код от друга?</label>
+            <div class="row-actions">
+              <input id="join-room-code" class="text-input code-input" type="text" maxlength="6" placeholder="КОД" autocomplete="off" />
+              <button id="btn-join-room" class="btn btn-secondary" type="button" style="flex:0.8;" disabled>Войти</button>
+            </div>
+          </div>
+
+          <div id="rejoin-banner" class="notice notice-info hidden" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span>Вы в комнате <strong id="rejoin-code"></strong></span>
+            <button id="btn-rejoin-room" class="btn btn-small btn-primary" type="button">Вернуться</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ПАНЕЛЬ ЛОКАЛЬНОЙ ИГРЫ (MVP Шаг 1, без изменений логики) -->
+      <div id="panel-local" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="card">
+          <div class="card-head">
+            <h2>Игроки (<span id="players-count">2</span>/6)</h2>
+            <button id="btn-add-player" class="btn btn-small btn-secondary" type="button">+ Игрок</button>
+          </div>
+          <div id="players-list" class="players-editor"></div>
+        </div>
+
+        <div class="card">
+          <label class="toggle-row">
+            <span>
+              <strong>Пауза при передаче хода</strong>
+              <small>Удобно, если передаёте один телефон по кругу</small>
+            </span>
+            <input id="opt-confirm-turn" type="checkbox" />
+          </label>
+        </div>
+
+        <button id="btn-start-local" class="btn btn-primary btn-lg" type="button" disabled>
+          Начать локальную игру
+        </button>
+      </div>
+
+      <!-- Статус словаря (общий для онлайн и локальной игры) -->
+      <div class="card">
         <div class="dict-bar">
           <span id="dict-status" class="dict-status">Загрузка словаря...</span>
           <label class="btn btn-small btn-ghost" for="dict-file-input">Свой .txt</label>
@@ -825,55 +1162,84 @@ h1, h2, p {
         <span>❤️ 3 сердца</span>
         <span>✕ 5 ошибок/ход</span>
         <span>⏱ 15→7 сек</span>
-        <span>🔤 от 2 букв без лимита</span>
+        <span>🔤 2 буквы после 20 слов</span>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 2: ОНЛАЙН-ЛОББИ КОМНАТЫ -->
+    <section id="screen-room-lobby" class="screen">
+      <div class="screen-top">
+        <span class="badge badge-online">🌐 Онлайн-комната</span>
+        <button id="btn-leave-room-lobby" class="btn btn-small btn-danger" type="button">Выйти</button>
       </div>
 
-      <button id="btn-start-game" class="btn btn-primary btn-lg" type="button" disabled>
+      <div class="room-code-box">
+        <span class="muted">Код комнаты для друзей</span>
+        <div id="room-lobby-code" class="room-code-value">------</div>
+        <div class="row-actions">
+          <button id="btn-copy-code" class="btn btn-small btn-secondary" type="button">Скопировать код</button>
+          <button id="btn-share-link" class="btn btn-small btn-primary" type="button">Ссылка-приглашение</button>
+        </div>
+        <span id="room-share-hint" class="muted" style="min-height:16px;"></span>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Игроки (<span id="room-players-count">1</span>/6)</h2>
+          <span class="muted">от 2 до 6 человек</span>
+        </div>
+        <div id="room-players-list" class="online-players-list"></div>
+      </div>
+
+      <div id="room-lobby-status" class="notice notice-info">
+        Ожидание игроков...
+      </div>
+
+      <button id="btn-start-online" class="btn btn-primary btn-lg hidden" type="button" disabled>
         Начать игру
       </button>
     </section>
 
-    <!-- ЭКРАН 2: ВЫБОР СТАРТОВЫХ БУКВ -->
+    <!-- ЭКРАН 3: ВЫБОР СТАРТОВЫХ БУКВ -->
     <section id="screen-picking" class="screen">
       <div class="screen-top">
-        <span id="picking-progress" class="badge">Игрок 1 из 2</span>
-        <button id="btn-picking-back" class="btn-icon" type="button" aria-label="В лобби">✕</button>
+        <span id="picking-progress" class="badge">Выбор букв</span>
+        <button id="btn-picking-back" class="btn-icon" type="button" aria-label="Выйти">✕</button>
       </div>
 
       <div class="picking-header">
-        <h2 id="picking-player-name">Игрок 1</h2>
-        <p class="subtitle">Выберите любую стартовую букву</p>
+        <h2 id="picking-player-name">Выберите букву</h2>
+        <p id="picking-subtitle" class="subtitle">Система случайно выберет одну из букв игроков</p>
       </div>
 
       <div id="letter-grid" class="letter-grid"></div>
 
       <div class="chosen-preview">
-        <span class="muted">Выбранные буквы:</span>
+        <span class="muted">Выбор игроков:</span>
         <div id="chosen-letters-preview" class="chosen-chips"></div>
       </div>
     </section>
 
-    <!-- ЭКРАН 3: ЖРЕБИЙ -->
+    <!-- ЭКРАН 4: ЖРЕБИЙ -->
     <section id="screen-roulette" class="screen centered-screen">
       <p class="subtitle">Выбираем стартовую букву и первого игрока...</p>
       <div id="roulette-letter" class="roulette-letter">А</div>
-      <div id="roulette-player" class="roulette-player">Игрок 1</div>
+      <div id="roulette-player" class="roulette-player">Игрок</div>
     </section>
 
-    <!-- ЭКРАН 4: ИГРА -->
+    <!-- ЭКРАН 5: ИГРА -->
     <section id="screen-game" class="screen game-screen">
       <div class="game-topbar">
         <div class="top-stats">
+          <span id="stat-mode-net" class="badge badge-online hidden">🌐 Онлайн</span>
           <span id="stat-words" class="badge">Слов: 0</span>
           <span id="stat-mode" class="badge badge-accent">1 буква</span>
         </div>
-        <button id="btn-exit-game" class="btn-icon" type="button" aria-label="Выйти в лобби">✕</button>
+        <button id="btn-exit-game" class="btn-icon" type="button" aria-label="Выйти">✕</button>
       </div>
 
-      <!-- Лента игроков -->
       <div id="game-players" class="players-strip"></div>
 
-      <!-- Таймер -->
       <div class="timer-block">
         <div class="timer-track">
           <div id="timer-bar-fill" class="timer-fill"></div>
@@ -884,12 +1250,10 @@ h1, h2, p {
         </div>
       </div>
 
-      <!-- Прошлое слово -->
       <div id="last-word-box" class="last-word-box">
         <span class="muted">Первое слово раунда</span>
       </div>
 
-      <!-- Ввод слова (любая длина от 2 букв, без верхнего лимита) -->
       <form id="word-form" class="input-form" autocomplete="off">
         <div id="input-group" class="input-group">
           <span id="prefix-badge" class="prefix-badge">А</span>
@@ -909,18 +1273,16 @@ h1, h2, p {
         </div>
       </form>
 
-      <!-- 5 ошибок и обратная связь -->
       <div class="mistakes-block">
         <div id="mistakes-row" class="mistakes-row" aria-label="Ошибки за ход"></div>
         <div id="feedback-msg" class="feedback" role="status"></div>
       </div>
 
-      <!-- Последние слова -->
       <div class="history-block">
         <div id="history-chips" class="history-chips"></div>
       </div>
 
-      <!-- Оверлей передачи хода (если включена опция) -->
+      <!-- Оверлей передачи хода (только для локальной игры) -->
       <div id="ready-overlay" class="overlay hidden">
         <div class="overlay-card">
           <p class="subtitle">Передайте телефон</p>
@@ -931,7 +1293,7 @@ h1, h2, p {
       </div>
     </section>
 
-    <!-- ЭКРАН 5: ПОБЕДА -->
+    <!-- ЭКРАН 6: ПОБЕДА -->
     <section id="screen-gameover" class="screen centered-screen">
       <div class="trophy">🏆</div>
       <p class="subtitle">Победитель</p>
@@ -953,24 +1315,28 @@ h1, h2, p {
 
       <div class="gameover-actions">
         <button id="btn-rematch" class="btn btn-primary btn-lg" type="button">Реванш</button>
-        <button id="btn-to-lobby" class="btn btn-secondary btn-lg" type="button">В лобби</button>
+        <p id="rematch-wait-hint" class="subtitle hidden">Ожидаем решения создателя комнаты...</p>
+        <button id="btn-to-lobby" class="btn btn-secondary btn-lg" type="button">В главное меню</button>
       </div>
     </section>
 
   </div>
 
+  <!-- Файл настроек Firebase (создаётся один раз рядом с index.html) -->
+  <script src="firebase-config.js"></script>
+
+  <!-- СЛОВАРЬ (общий для онлайн и локальной игры) -->
   <script>
 window.WordGame = window.WordGame || {};
 
 window.WordGame.Dictionary = (function () {
-  const MIN_WORD_LENGTH = 2; // От 2 букв и без ограничения максимальной длины
+  const MIN_WORD_LENGTH = 2;
   const FORBIDDEN_LETTERS = new Set(['ь', 'ъ', 'ы', 'й']);
   const PLAYABLE_LETTERS = [
     'а', 'б', 'в', 'г', 'д', 'е', 'ж', 'з', 'и', 'к', 'л', 'м', 'н', 'о',
     'п', 'р', 'с', 'т', 'у', 'ф', 'х', 'ц', 'ч', 'ш', 'щ', 'э', 'ю', 'я'
   ];
 
-  // Стартовый словарь (включая слова из 2 букв и длинные слова на 10–25+ букв)
   const FALLBACK_WORDS_RAW = `
 абрикос автобус автомобиль автор ад аз аквариумист альпинистка антарктида апельсин ар арбуз аргентина армия архитектура ас астана астра астрономия атлас атмосфера афиша
 бабушка банан банка баран башня бегать белка берег берлин библиотека билет благодарность благополучие благородный блеск блокнот бобр богатый болото большой борщ бразилия брат бумага буря бутерброд быстрый
@@ -1004,7 +1370,7 @@ window.WordGame.Dictionary = (function () {
 
   let wordSet = new Set();
   let byFirst = new Map();
-  let byTwo = new Map(); // firstLetter -> Map(pair -> words[length >= 2])
+  let byTwo = new Map();
   let loadedSource = '';
 
   function normalize(str) {
@@ -1089,7 +1455,6 @@ window.WordGame.Dictionary = (function () {
     if (p.length === 2) {
       const inner = byTwo.get(p[0]);
       const list = inner ? inner.get(p) || [] : [];
-      // Для 2-буквенного префикса должно оставаться хотя бы одно слово длиннее 2 букв, чтобы игрок дописывал окончание
       return list.some((w) => w.length >= 3 && !usedWords.has(w));
     }
     return false;
@@ -1104,7 +1469,6 @@ window.WordGame.Dictionary = (function () {
   function pickNextPrefix(lastWord, usedWords, totalAcceptedWords) {
     const baseLetter = getNextLetter(lastWord);
 
-    // Режим 2 букв включается после 20 засчитанных слов
     if (totalAcceptedWords >= 20) {
       const inner = byTwo.get(baseLetter);
       if (inner) {
@@ -1172,23 +1536,24 @@ window.WordGame.Dictionary = (function () {
   };
 })();
 
-  </script>
-  <script>
-window.WordGame = window.WordGame || {};
+window.WordGame.RULES = {
+  MIN_PLAYERS: 2,
+  MAX_PLAYERS: 6,
+  START_HEARTS: 3,
+  MAX_MISTAKES: 5,
+  MAX_TIME_SEC: 15,
+  MIN_TIME_SEC: 7,
+  WORDS_PER_STEP: 5,
+  DOUBLE_PREFIX_AFTER: 20,
+  calcTurnDuration(wordsCount) {
+    return Math.max(this.MIN_TIME_SEC, this.MAX_TIME_SEC - Math.floor(wordsCount / this.WORDS_PER_STEP));
+  }
+};
 
-window.WordGame.Engine = (function () {
+/* Локальный движок (режим на 1 телефоне) */
+window.WordGame.LocalEngine = (function () {
   const Dict = window.WordGame.Dictionary;
-
-  const CONFIG = {
-    MIN_PLAYERS: 2,
-    MAX_PLAYERS: 6,
-    START_HEARTS: 3,
-    MAX_MISTAKES: 5,
-    MAX_TIME_SEC: 15,
-    MIN_TIME_SEC: 7,
-    WORDS_PER_STEP: 5,
-    DOUBLE_PREFIX_AFTER: 20
-  };
+  const RULES = window.WordGame.RULES;
 
   let state = createEmptyState();
   let timerRafId = null;
@@ -1196,7 +1561,7 @@ window.WordGame.Engine = (function () {
 
   function createEmptyState() {
     return {
-      phase: 'lobby', // lobby | picking | roulette | playing | gameover
+      phase: 'lobby',
       players: [],
       options: { confirmTurn: false },
       pickingIndex: 0,
@@ -1206,30 +1571,18 @@ window.WordGame.Engine = (function () {
       wordsCount: 0,
       usedWords: new Set(),
       history: [],
+      longestWord: '—',
       mistakesUsed: 0,
-      turnDurationSec: CONFIG.MAX_TIME_SEC,
+      turnDurationSec: RULES.MAX_TIME_SEC,
       turnDeadlineMs: 0,
       awaitingReady: false,
-      winner: null,
-      lastEventReason: ''
+      winner: null
     };
   }
 
-  function setListeners(cbs) {
-    listeners = cbs || {};
-  }
-
-  function emit(eventName, payload) {
-    if (typeof listeners[eventName] === 'function') {
-      listeners[eventName](payload, getSnapshot());
-    }
-  }
-
-  function calcTurnDuration(wordsCount) {
-    return Math.max(
-      CONFIG.MIN_TIME_SEC,
-      CONFIG.MAX_TIME_SEC - Math.floor(wordsCount / CONFIG.WORDS_PER_STEP)
-    );
+  function setListeners(cbs) { listeners = cbs || {}; }
+  function emit(name, payload) {
+    if (typeof listeners[name] === 'function') listeners[name](payload, getSnapshot());
   }
 
   function stopTimer() {
@@ -1255,15 +1608,13 @@ window.WordGame.Engine = (function () {
         durationMs,
         ratio: durationMs > 0 ? remainingMs / durationMs : 0
       });
-
       if (remainingMs <= 0) {
         timerRafId = null;
-        handleTimeout();
+        applyHeartLoss('Время вышло!');
         return;
       }
       timerRafId = requestAnimationFrame(tick);
     }
-
     timerRafId = requestAnimationFrame(tick);
   }
 
@@ -1271,25 +1622,21 @@ window.WordGame.Engine = (function () {
     stopTimer();
     const cleanNames = playerNames
       .map((n, idx) => (String(n || '').trim() || `Игрок ${idx + 1}`))
-      .slice(0, CONFIG.MAX_PLAYERS);
-
-    if (cleanNames.length < CONFIG.MIN_PLAYERS) {
-      return false;
-    }
+      .slice(0, RULES.MAX_PLAYERS);
+    if (cleanNames.length < RULES.MIN_PLAYERS) return false;
 
     state = createEmptyState();
     state.phase = 'picking';
     state.options = { confirmTurn: Boolean(options && options.confirmTurn) };
-    state.players = cleanNames.map((name, index) => ({
-      id: 'p' + (index + 1),
+    state.players = cleanNames.map((name, idx) => ({
+      id: 'p' + (idx + 1),
       name,
-      hearts: CONFIG.START_HEARTS,
+      hearts: RULES.START_HEARTS,
       eliminated: false,
       chosenLetter: '',
-      wordsScored: 0
+      wordsScored: 0,
+      connected: true
     }));
-    state.pickingIndex = 0;
-
     emit('onStateChange');
     return true;
   }
@@ -1305,21 +1652,20 @@ window.WordGame.Engine = (function () {
     if (state.pickingIndex >= state.players.length) {
       const chosenPool = state.players.map((p) => p.chosenLetter);
       const pickedLetter = chosenPool[Math.floor(Math.random() * chosenPool.length)];
-      const firstPlayerIdx = Math.floor(Math.random() * state.players.length);
+      const firstIdx = Math.floor(Math.random() * state.players.length);
 
       state.phase = 'roulette';
       state.currentPrefix = pickedLetter;
       state.prefixMode = 'single';
-      state.activePlayerIndex = firstPlayerIdx;
+      state.activePlayerIndex = firstIdx;
 
       emit('onRouletteReady', {
         chosenPool,
         pickedLetter,
-        firstPlayer: state.players[firstPlayerIdx]
+        firstPlayer: state.players[firstIdx]
       });
-      return { done: true, pickedLetter, firstPlayerIdx };
+      return { done: true };
     }
-
     emit('onStateChange');
     return { done: false };
   }
@@ -1329,13 +1675,13 @@ window.WordGame.Engine = (function () {
     state.phase = 'playing';
     state.mistakesUsed = 0;
     state.wordsCount = 0;
-    state.turnDurationSec = calcTurnDuration(0);
+    state.turnDurationSec = RULES.calcTurnDuration(0);
     prepareTurn();
   }
 
   function prepareTurn() {
     state.mistakesUsed = 0;
-    state.turnDurationSec = calcTurnDuration(state.wordsCount);
+    state.turnDurationSec = RULES.calcTurnDuration(state.wordsCount);
 
     if (!Dict.hasUnusedForPrefix(state.currentPrefix, state.usedWords)) {
       const next = Dict.pickNextPrefix(state.currentPrefix, state.usedWords, state.wordsCount);
@@ -1361,95 +1707,59 @@ window.WordGame.Engine = (function () {
     startTimer();
   }
 
-  function findNextAlivePlayerIndex(fromIndex) {
+  function findNextAlive(fromIdx) {
     const total = state.players.length;
     for (let step = 1; step <= total; step++) {
-      const idx = (fromIndex + step) % total;
+      const idx = (fromIdx + step) % total;
       if (!state.players[idx].eliminated) return idx;
     }
     return -1;
   }
 
   function submitSuffix(rawSuffix) {
-    if (state.phase !== 'playing' || state.awaitingReady) {
-      return { ok: false, burnMistake: false, reason: '' };
-    }
-
+    if (state.phase !== 'playing' || state.awaitingReady) return { ok: false, burnMistake: false, reason: '' };
     const suffix = Dict.normalize(rawSuffix);
-    if (!suffix) {
-      return { ok: false, burnMistake: false, reason: 'Допишите окончание слова' };
-    }
+    if (!suffix) return { ok: false, burnMistake: false, reason: 'Допишите окончание слова' };
 
-    // Разрешаем русские буквы и дефис (для составных слов и городов вроде Санкт-Петербург)
     const fullWord = state.currentPrefix + suffix;
-    if (!Dict.isRussianWord(fullWord)) {
-      return { ok: false, burnMistake: false, reason: 'Пишите только русскими буквами' };
-    }
+    if (!Dict.isRussianWord(fullWord)) return { ok: false, burnMistake: false, reason: 'Пишите только русскими буквами' };
+    if (fullWord.length < Dict.MIN_WORD_LENGTH) return { ok: false, burnMistake: false, reason: 'Минимум 2 буквы в слове' };
 
-    if (fullWord.length < Dict.MIN_WORD_LENGTH) {
-      return { ok: false, burnMistake: false, reason: 'Минимум 2 буквы в слове' };
-    }
-
-    if (state.usedWords.has(fullWord)) {
-      return registerMistake(`«${fullWord}» — уже было`);
-    }
-
-    if (!Dict.has(fullWord)) {
-      return registerMistake(`«${fullWord}» — нет в словаре`);
-    }
+    if (state.usedWords.has(fullWord)) return registerMistake(`«${fullWord}» — уже было`);
+    if (!Dict.has(fullWord)) return registerMistake(`«${fullWord}» — нет в словаре`);
 
     stopTimer();
-    const activePlayer = state.players[state.activePlayerIndex];
+    const active = state.players[state.activePlayerIndex];
     state.usedWords.add(fullWord);
     state.wordsCount++;
-    activePlayer.wordsScored++;
+    active.wordsScored++;
+    if (state.longestWord === '—' || fullWord.length > state.longestWord.length) {
+      state.longestWord = fullWord;
+    }
 
-    const usedPrefix = state.currentPrefix;
-    state.history.unshift({
-      word: fullWord,
-      playerName: activePlayer.name,
-      prefix: usedPrefix
-    });
-
+    state.history.unshift({ word: fullWord, playerName: active.name, prefix: state.currentPrefix });
     const nextPick = Dict.pickNextPrefix(fullWord, state.usedWords, state.wordsCount);
     const prevMode = state.prefixMode;
     state.currentPrefix = nextPick.prefix;
     state.prefixMode = nextPick.mode;
+    state.activePlayerIndex = findNextAlive(state.activePlayerIndex);
 
-    state.activePlayerIndex = findNextAlivePlayerIndex(state.activePlayerIndex);
-
-    const modeJustSwitched = prevMode === 'single' && nextPick.mode === 'double';
     emit('onWordAccepted', {
       word: fullWord,
-      player: activePlayer,
-      nextPrefix: nextPick.prefix,
-      modeJustSwitched
+      modeJustSwitched: prevMode === 'single' && nextPick.mode === 'double'
     });
-
     prepareTurn();
-    return { ok: true, word: fullWord };
+    return { ok: true };
   }
 
   function registerMistake(reason) {
     state.mistakesUsed++;
-    const reachedLimit = state.mistakesUsed >= CONFIG.MAX_MISTAKES;
-
-    if (reachedLimit) {
+    if (state.mistakesUsed >= RULES.MAX_MISTAKES) {
       applyHeartLoss(`${reason} (5 из 5 ошибок)`);
       return { ok: false, burnMistake: true, heartLost: true, reason };
     }
-
-    emit('onMistake', {
-      reason,
-      mistakesUsed: state.mistakesUsed,
-      maxMistakes: CONFIG.MAX_MISTAKES
-    });
+    emit('onMistake', { reason, mistakesUsed: state.mistakesUsed, maxMistakes: RULES.MAX_MISTAKES });
     return { ok: false, burnMistake: true, heartLost: false, reason };
-  }
-
-  function handleTimeout() {
-    if (state.phase !== 'playing' || state.awaitingReady) return;
-    applyHeartLoss('Время вышло!');
   }
 
   function applyHeartLoss(reason) {
@@ -1457,28 +1767,24 @@ window.WordGame.Engine = (function () {
     const loser = state.players[state.activePlayerIndex];
     loser.hearts = Math.max(0, loser.hearts - 1);
     const justEliminated = loser.hearts === 0;
-    if (justEliminated) {
-      loser.eliminated = true;
-    }
-    state.lastEventReason = reason;
+    if (justEliminated) loser.eliminated = true;
 
     const alive = state.players.filter((p) => !p.eliminated);
     if (alive.length <= 1) {
       state.phase = 'gameover';
       state.winner = alive[0] || null;
       emit('onHeartLost', { player: loser, reason, justEliminated });
-      emit('onGameOver', { winner: state.winner });
+      emit('onGameOver');
       return;
     }
 
     emit('onHeartLost', { player: loser, reason, justEliminated });
-    state.activePlayerIndex = findNextAlivePlayerIndex(state.activePlayerIndex);
+    state.activePlayerIndex = findNextAlive(state.activePlayerIndex);
     prepareTurn();
   }
 
   function rematch() {
-    const names = state.players.map((p) => p.name);
-    startLetterPicking(names, state.options);
+    startLetterPicking(state.players.map((p) => p.name), state.options);
   }
 
   function abortToLobby() {
@@ -1487,22 +1793,10 @@ window.WordGame.Engine = (function () {
     emit('onStateChange');
   }
 
-  function getLongestWord() {
-    if (state.history.length === 0) return '—';
-    let best = state.history[0].word;
-    for (let i = 1; i < state.history.length; i++) {
-      if (state.history[i].word.length > best.length) {
-        best = state.history[i].word;
-      }
-    }
-    return best;
-  }
-
   function getSnapshot() {
     return {
       phase: state.phase,
       players: state.players.map((p) => ({ ...p })),
-      options: { ...state.options },
       pickingIndex: state.pickingIndex,
       activePlayerIndex: state.activePlayerIndex,
       activePlayer: state.players[state.activePlayerIndex] || null,
@@ -1511,16 +1805,15 @@ window.WordGame.Engine = (function () {
       wordsCount: state.wordsCount,
       history: state.history.slice(0, 8),
       mistakesUsed: state.mistakesUsed,
-      maxMistakes: CONFIG.MAX_MISTAKES,
+      maxMistakes: RULES.MAX_MISTAKES,
       turnDurationSec: state.turnDurationSec,
       awaitingReady: state.awaitingReady,
       winner: state.winner ? { ...state.winner } : null,
-      longestWord: getLongestWord()
+      longestWord: state.longestWord
     };
   }
 
   return {
-    CONFIG,
     setListeners,
     startLetterPicking,
     pickLetter,
@@ -1532,441 +1825,1728 @@ window.WordGame.Engine = (function () {
     getSnapshot
   };
 })();
-
   </script>
-  <script>
-(function () {
-  const Dict = window.WordGame.Dictionary;
-  const Engine = window.WordGame.Engine;
 
-  const screens = {
-    lobby: document.getElementById('screen-lobby'),
-    picking: document.getElementById('screen-picking'),
-    roulette: document.getElementById('screen-roulette'),
-    game: document.getElementById('screen-game'),
-    gameover: document.getElementById('screen-gameover')
-  };
+  <!-- ОНЛАЙН-МОДУЛЬ (Firebase Auth + Realtime Database) И ОБЩИЙ UI -->
+  <script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {
+  getDatabase,
+  ref,
+  get,
+  set,
+  update,
+  remove,
+  onValue,
+  onDisconnect,
+  runTransaction,
+  serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
-  const els = {
-    playersCount: document.getElementById('players-count'),
-    playersList: document.getElementById('players-list'),
-    btnAddPlayer: document.getElementById('btn-add-player'),
-    optConfirmTurn: document.getElementById('opt-confirm-turn'),
-    dictStatus: document.getElementById('dict-status'),
-    dictFileInput: document.getElementById('dict-file-input'),
-    btnStartGame: document.getElementById('btn-start-game'),
+const Dict = window.WordGame.Dictionary;
+const RULES = window.WordGame.RULES;
+const LocalEngine = window.WordGame.LocalEngine;
 
-    pickingProgress: document.getElementById('picking-progress'),
-    pickingPlayerName: document.getElementById('picking-player-name'),
-    btnPickingBack: document.getElementById('btn-picking-back'),
-    letterGrid: document.getElementById('letter-grid'),
-    chosenPreview: document.getElementById('chosen-letters-preview'),
+// --- DOM ---
+const screens = {
+  menu: document.getElementById('screen-menu'),
+  roomLobby: document.getElementById('screen-room-lobby'),
+  picking: document.getElementById('screen-picking'),
+  roulette: document.getElementById('screen-roulette'),
+  game: document.getElementById('screen-game'),
+  gameover: document.getElementById('screen-gameover')
+};
 
-    rouletteLetter: document.getElementById('roulette-letter'),
-    roulettePlayer: document.getElementById('roulette-player'),
+const els = {
+  profileBar: document.getElementById('profile-bar'),
+  profileName: document.getElementById('profile-name'),
+  profileTag: document.getElementById('profile-tag'),
+  btnLogout: document.getElementById('btn-logout'),
 
-    statWords: document.getElementById('stat-words'),
-    statMode: document.getElementById('stat-mode'),
-    btnExitGame: document.getElementById('btn-exit-game'),
-    gamePlayers: document.getElementById('game-players'),
-    timerBarFill: document.getElementById('timer-bar-fill'),
-    activeTurnLabel: document.getElementById('active-turn-label'),
-    timerText: document.getElementById('timer-text'),
-    lastWordBox: document.getElementById('last-word-box'),
-    wordForm: document.getElementById('word-form'),
-    inputGroup: document.getElementById('input-group'),
-    prefixBadge: document.getElementById('prefix-badge'),
-    wordInput: document.getElementById('word-input'),
-    mistakesRow: document.getElementById('mistakes-row'),
-    feedbackMsg: document.getElementById('feedback-msg'),
-    historyChips: document.getElementById('history-chips'),
+  tabOnline: document.getElementById('tab-online'),
+  tabLocal: document.getElementById('tab-local'),
+  panelOnline: document.getElementById('panel-online'),
+  panelLocal: document.getElementById('panel-local'),
 
-    readyOverlay: document.getElementById('ready-overlay'),
-    readyPlayerName: document.getElementById('ready-player-name'),
-    readyPrefixHint: document.getElementById('ready-prefix-hint'),
-    btnReadyGo: document.getElementById('btn-ready-go'),
+  firebaseWarning: document.getElementById('firebase-warning'),
+  onlineError: document.getElementById('online-error'),
+  authCard: document.getElementById('auth-card'),
+  authTabLogin: document.getElementById('auth-tab-login'),
+  authTabRegister: document.getElementById('auth-tab-register'),
+  authForm: document.getElementById('auth-form'),
+  authNameField: document.getElementById('auth-name-field'),
+  authName: document.getElementById('auth-name'),
+  authEmail: document.getElementById('auth-email'),
+  authPassword: document.getElementById('auth-password'),
+  btnAuthSubmit: document.getElementById('btn-auth-submit'),
 
-    winnerName: document.getElementById('winner-name'),
-    gameoverSubtitle: document.getElementById('gameover-subtitle'),
-    statTotalWords: document.getElementById('stat-total-words'),
-    statLongestWord: document.getElementById('stat-longest-word'),
-    finalStandings: document.getElementById('final-standings'),
-    btnRematch: document.getElementById('btn-rematch'),
-    btnToLobby: document.getElementById('btn-to-lobby')
-  };
+  onlineActionsCard: document.getElementById('online-actions-card'),
+  btnCreateRoom: document.getElementById('btn-create-room'),
+  joinRoomCode: document.getElementById('join-room-code'),
+  btnJoinRoom: document.getElementById('btn-join-room'),
+  rejoinBanner: document.getElementById('rejoin-banner'),
+  rejoinCode: document.getElementById('rejoin-code'),
+  btnRejoinRoom: document.getElementById('btn-rejoin-room'),
 
-  let lobbyPlayers = ['Игрок 1', 'Игрок 2'];
-  let rouletteTimerId = null;
-  let lastHitPlayerId = null;
+  playersCount: document.getElementById('players-count'),
+  playersList: document.getElementById('players-list'),
+  btnAddPlayer: document.getElementById('btn-add-player'),
+  optConfirmTurn: document.getElementById('opt-confirm-turn'),
+  btnStartLocal: document.getElementById('btn-start-local'),
 
-  function showScreen(name) {
-    Object.keys(screens).forEach((key) => {
-      screens[key].classList.toggle('active', key === name);
-    });
+  dictStatus: document.getElementById('dict-status'),
+  dictFileInput: document.getElementById('dict-file-input'),
+
+  btnLeaveRoomLobby: document.getElementById('btn-leave-room-lobby'),
+  roomLobbyCode: document.getElementById('room-lobby-code'),
+  btnCopyCode: document.getElementById('btn-copy-code'),
+  btnShareLink: document.getElementById('btn-share-link'),
+  roomShareHint: document.getElementById('room-share-hint'),
+  roomPlayersCount: document.getElementById('room-players-count'),
+  roomPlayersList: document.getElementById('room-players-list'),
+  roomLobbyStatus: document.getElementById('room-lobby-status'),
+  btnStartOnline: document.getElementById('btn-start-online'),
+
+  pickingProgress: document.getElementById('picking-progress'),
+  pickingPlayerName: document.getElementById('picking-player-name'),
+  pickingSubtitle: document.getElementById('picking-subtitle'),
+  btnPickingBack: document.getElementById('btn-picking-back'),
+  letterGrid: document.getElementById('letter-grid'),
+  chosenPreview: document.getElementById('chosen-letters-preview'),
+
+  rouletteLetter: document.getElementById('roulette-letter'),
+  roulettePlayer: document.getElementById('roulette-player'),
+
+  statModeNet: document.getElementById('stat-mode-net'),
+  statWords: document.getElementById('stat-words'),
+  statMode: document.getElementById('stat-mode'),
+  btnExitGame: document.getElementById('btn-exit-game'),
+  gamePlayers: document.getElementById('game-players'),
+  timerBarFill: document.getElementById('timer-bar-fill'),
+  activeTurnLabel: document.getElementById('active-turn-label'),
+  timerText: document.getElementById('timer-text'),
+  lastWordBox: document.getElementById('last-word-box'),
+  wordForm: document.getElementById('word-form'),
+  inputGroup: document.getElementById('input-group'),
+  prefixBadge: document.getElementById('prefix-badge'),
+  wordInput: document.getElementById('word-input'),
+  btnSubmitWord: document.getElementById('btn-submit-word'),
+  mistakesRow: document.getElementById('mistakes-row'),
+  feedbackMsg: document.getElementById('feedback-msg'),
+  historyChips: document.getElementById('history-chips'),
+
+  readyOverlay: document.getElementById('ready-overlay'),
+  readyPlayerName: document.getElementById('ready-player-name'),
+  readyPrefixHint: document.getElementById('ready-prefix-hint'),
+  btnReadyGo: document.getElementById('btn-ready-go'),
+
+  winnerName: document.getElementById('winner-name'),
+  gameoverSubtitle: document.getElementById('gameover-subtitle'),
+  statTotalWords: document.getElementById('stat-total-words'),
+  statLongestWord: document.getElementById('stat-longest-word'),
+  finalStandings: document.getElementById('final-standings'),
+  btnRematch: document.getElementById('btn-rematch'),
+  rematchWaitHint: document.getElementById('rematch-wait-hint'),
+  btnToLobby: document.getElementById('btn-to-lobby')
+};
+
+// --- ОБЩЕЕ СОСТОЯНИЕ ---
+let appMode = 'online'; // 'online' | 'local'
+let dictReady = false;
+let lobbyPlayers = ['Игрок 1', 'Игрок 2'];
+let rouletteIntervalId = null;
+let lastHitPlayerId = null;
+let authMode = 'login'; // 'login' | 'register'
+
+// Онлайн-переменные
+let fbReady = false;
+let auth = null;
+let db = null;
+let currentUser = null;
+let currentProfile = null;
+let pendingRegisterNick = '';
+let serverOffsetMs = 0;
+
+let activeRoomCode = null;
+let activeRoomData = null;
+let roomUnsub = null;
+let connUnsub = null;
+let onlineTimerRafId = null;
+let onlineFallbackTimeoutId = null;
+let onlineRouletteStartKey = '';
+let lastOnlineTurnKey = '';
+let lastOnlineFeedbackId = 0;
+let isSubmittingOnline = false;
+let pendingInviteRoomCode = readInviteCodeFromUrl();
+
+function serverNow() {
+  return Date.now() + serverOffsetMs;
+}
+
+function readInviteCodeFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const code = (params.get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return code.length === 6 ? code : '';
+  } catch (_) {
+    return '';
   }
+}
 
-  function renderLobbyPlayers() {
-    els.playersCount.textContent = String(lobbyPlayers.length);
-    els.btnAddPlayer.disabled = lobbyPlayers.length >= Engine.CONFIG.MAX_PLAYERS;
-    els.playersList.innerHTML = '';
+function clearInviteCodeFromUrl() {
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('room')) {
+      url.searchParams.delete('room');
+      window.history.replaceState({}, '', url.toString());
+    }
+  } catch (_) {}
+}
 
-    lobbyPlayers.forEach((name, index) => {
-      const row = document.createElement('div');
-      row.className = 'player-row';
+function showScreen(name) {
+  Object.keys(screens).forEach((k) => {
+    screens[k].classList.toggle('active', k === name);
+  });
+}
 
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.maxLength = 18;
-      input.value = name;
-      input.placeholder = `Игрок ${index + 1}`;
-      input.addEventListener('input', (e) => {
-        lobbyPlayers[index] = e.target.value;
+function showOnlineError(msg) {
+  if (!msg) {
+    els.onlineError.classList.add('hidden');
+    els.onlineError.textContent = '';
+    return;
+  }
+  els.onlineError.textContent = msg;
+  els.onlineError.classList.remove('hidden');
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function findLastMatchingIndex(word, targetChar) {
+  for (let i = word.length - 1; i >= 0; i--) {
+    if (word[i] === targetChar) return i;
+  }
+  return Math.max(0, word.length - 1);
+}
+
+function setFeedback(text, type) {
+  els.feedbackMsg.textContent = text || '';
+  els.feedbackMsg.className = 'feedback' + (type ? ' ' + type : '');
+}
+
+function triggerShake() {
+  els.inputGroup.classList.remove('shake');
+  void els.inputGroup.offsetWidth;
+  els.inputGroup.classList.add('shake');
+}
+
+function renderMistakes(used, max) {
+  els.mistakesRow.innerHTML = '';
+  for (let i = 0; i < max; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'mistake-slot' + (i < used ? ' used' : '');
+    slot.textContent = '✕';
+    els.mistakesRow.appendChild(slot);
+  }
+}
+
+function renderTimerBar(remainingMs, durationMs) {
+  const ratio = durationMs > 0 ? remainingMs / durationMs : 0;
+  const pct = Math.max(0, Math.min(100, ratio * 100));
+  els.timerBarFill.style.width = pct + '%';
+
+  const sec = remainingMs / 1000;
+  els.timerText.textContent = sec.toFixed(1) + ' с';
+
+  els.timerBarFill.classList.remove('warn', 'danger');
+  if (sec <= 3.5) els.timerBarFill.classList.add('danger');
+  else if (sec <= 7) els.timerBarFill.classList.add('warn');
+}
+
+function updateStartButtons() {
+  els.btnStartLocal.disabled = !dictReady;
+  els.btnCreateRoom.disabled = !dictReady || !currentUser;
+  els.btnJoinRoom.disabled = !dictReady || !currentUser;
+}
+
+// --- ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК МЕНЮ ---
+function setMenuTab(tab) {
+  els.tabOnline.classList.toggle('active', tab === 'online');
+  els.tabLocal.classList.toggle('active', tab === 'local');
+  els.panelOnline.classList.toggle('hidden', tab !== 'online');
+  els.panelLocal.classList.toggle('hidden', tab !== 'local');
+}
+
+els.tabOnline.addEventListener('click', () => setMenuTab('online'));
+els.tabLocal.addEventListener('click', () => setMenuTab('local'));
+
+// --- ЛОКАЛЬНОЕ ЛОББИ ---
+function renderLocalLobbyPlayers() {
+  els.playersCount.textContent = String(lobbyPlayers.length);
+  els.btnAddPlayer.disabled = lobbyPlayers.length >= RULES.MAX_PLAYERS;
+  els.playersList.innerHTML = '';
+
+  lobbyPlayers.forEach((name, idx) => {
+    const row = document.createElement('div');
+    row.className = 'player-row';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 18;
+    input.value = name;
+    input.placeholder = `Игрок ${idx + 1}`;
+    input.addEventListener('input', (e) => { lobbyPlayers[idx] = e.target.value; });
+    row.appendChild(input);
+
+    if (lobbyPlayers.length > RULES.MIN_PLAYERS) {
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'btn-remove';
+      rm.textContent = '✕';
+      rm.addEventListener('click', () => {
+        lobbyPlayers.splice(idx, 1);
+        renderLocalLobbyPlayers();
       });
-      row.appendChild(input);
+      row.appendChild(rm);
+    }
+    els.playersList.appendChild(row);
+  });
+}
 
-      if (lobbyPlayers.length > Engine.CONFIG.MIN_PLAYERS) {
-        const rm = document.createElement('button');
-        rm.type = 'button';
-        rm.className = 'btn-remove';
-        rm.textContent = '✕';
-        rm.setAttribute('aria-label', 'Удалить игрока');
-        rm.addEventListener('click', () => {
-          lobbyPlayers.splice(index, 1);
-          renderLobbyPlayers();
-        });
-        row.appendChild(rm);
-      }
+els.btnAddPlayer.addEventListener('click', () => {
+  if (lobbyPlayers.length >= RULES.MAX_PLAYERS) return;
+  lobbyPlayers.push(`Игрок ${lobbyPlayers.length + 1}`);
+  renderLocalLobbyPlayers();
+});
 
-      els.playersList.appendChild(row);
-    });
-  }
+els.btnStartLocal.addEventListener('click', () => {
+  appMode = 'local';
+  setFeedback('', '');
+  LocalEngine.startLetterPicking(lobbyPlayers, { confirmTurn: els.optConfirmTurn.checked });
+});
 
-  function buildLetterGrid() {
-    els.letterGrid.innerHTML = '';
-    Dict.PLAYABLE_LETTERS.forEach((letter) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'letter-btn';
-      btn.textContent = letter;
-      btn.addEventListener('click', () => {
-        Engine.pickLetter(letter);
-      });
-      els.letterGrid.appendChild(btn);
-    });
-  }
-
-  function renderPicking(snap) {
-    showScreen('picking');
-    const current = snap.players[snap.pickingIndex];
-    els.pickingProgress.textContent = `Игрок ${snap.pickingIndex + 1} из ${snap.players.length}`;
-    els.pickingPlayerName.textContent = current ? current.name : '';
-
-    els.chosenPreview.innerHTML = '';
-    snap.players.forEach((p) => {
-      if (!p.chosenLetter) return;
-      const chip = document.createElement('span');
-      chip.className = 'chosen-chip';
-      chip.textContent = `${p.name}: ${p.chosenLetter}`;
-      els.chosenPreview.appendChild(chip);
-    });
-  }
-
-  function runRoulette(payload, snap) {
-    clearInterval(rouletteTimerId);
-    showScreen('roulette');
-
-    const letters = payload.chosenPool;
-    const names = snap.players.map((p) => p.name);
-    let ticks = 0;
-
-    rouletteTimerId = setInterval(() => {
-      ticks++;
-      if (ticks < 14) {
-        els.rouletteLetter.textContent = letters[ticks % letters.length];
-        els.roulettePlayer.textContent = names[ticks % names.length];
+// --- СЕТКА БУКВ ---
+function buildLetterGrid() {
+  els.letterGrid.innerHTML = '';
+  Dict.PLAYABLE_LETTERS.forEach((letter) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'letter-btn';
+    btn.dataset.letter = letter;
+    btn.textContent = letter;
+    btn.addEventListener('click', () => {
+      if (appMode === 'local') {
+        LocalEngine.pickLetter(letter);
       } else {
-        clearInterval(rouletteTimerId);
-        rouletteTimerId = null;
-        els.rouletteLetter.textContent = payload.pickedLetter;
-        els.roulettePlayer.textContent = `Начинает: ${payload.firstPlayer.name}`;
-        setTimeout(() => {
-          Engine.beginMatch();
-        }, 750);
+        pickOnlineLetter(letter);
       }
-    }, 90);
-  }
-
-  function renderGame(snap) {
-    showScreen('game');
-
-    els.statWords.textContent = `Слов: ${snap.wordsCount}`;
-    const isDouble = snap.prefixMode === 'double';
-    els.statMode.textContent = isDouble ? '2 буквы (20+)' : '1 буква';
-    els.statMode.className = 'badge ' + (isDouble ? 'badge-double' : 'badge-accent');
-
-    els.gamePlayers.innerHTML = '';
-    snap.players.forEach((p, idx) => {
-      const pill = document.createElement('div');
-      pill.className = 'player-pill';
-      if (idx === snap.activePlayerIndex && !p.eliminated) pill.classList.add('active');
-      if (p.eliminated) pill.classList.add('eliminated');
-      if (p.id === lastHitPlayerId) pill.classList.add('hit');
-
-      const nameEl = document.createElement('div');
-      nameEl.className = 'player-pill-name';
-      nameEl.textContent = p.name;
-
-      const heartsEl = document.createElement('div');
-      heartsEl.className = 'player-pill-hearts';
-      heartsEl.textContent =
-        '❤️'.repeat(p.hearts) + '🖤'.repeat(Math.max(0, Engine.CONFIG.START_HEARTS - p.hearts));
-
-      pill.appendChild(nameEl);
-      pill.appendChild(heartsEl);
-      els.gamePlayers.appendChild(pill);
     });
-    lastHitPlayerId = null;
-
-    const activePill = els.gamePlayers.querySelector('.player-pill.active');
-    if (activePill) {
-      activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
-
-    els.activeTurnLabel.textContent = snap.activePlayer ? `Ходит: ${snap.activePlayer.name}` : '';
-    els.prefixBadge.textContent = snap.currentPrefix;
-    els.prefixBadge.classList.toggle('double', isDouble);
-
-    if (snap.history.length === 0) {
-      els.lastWordBox.innerHTML = `<span class="muted">Первое слово раунда — буква «${snap.currentPrefix.toUpperCase()}»</span>`;
-    } else {
-      const prevWord = snap.history[0].word;
-      const tailChar = Dict.getNextLetter(prevWord);
-      const tailIdx = findLastMatchingIndex(prevWord, tailChar);
-      const before = escapeHtml(prevWord.slice(0, tailIdx));
-      const hit = escapeHtml(prevWord[tailIdx] || '');
-      const after = escapeHtml(prevWord.slice(tailIdx + 1));
-      els.lastWordBox.innerHTML =
-        `<span class="muted">Прошлое:</span> <span class="last-word-text">${before}<span class="last-word-tail">${hit}</span>${after}</span>`;
-    }
-
-    renderMistakes(snap.mistakesUsed, snap.maxMistakes);
-
-    els.historyChips.innerHTML = '';
-    snap.history.slice(0, 6).forEach((item) => {
-      const chip = document.createElement('span');
-      chip.className = 'history-chip';
-      chip.innerHTML = `<strong>${escapeHtml(item.word)}</strong> · ${escapeHtml(item.playerName)}`;
-      els.historyChips.appendChild(chip);
-    });
-
-    if (snap.awaitingReady && snap.activePlayer) {
-      els.readyPlayerName.textContent = snap.activePlayer.name;
-      els.readyPrefixHint.innerHTML = `Напишите слово на: <strong>${escapeHtml(snap.currentPrefix)}</strong>`;
-      els.readyOverlay.classList.remove('hidden');
-      els.timerBarFill.style.width = '100%';
-      els.timerBarFill.className = 'timer-fill';
-      els.timerText.textContent = `${snap.turnDurationSec.toFixed(1)} с`;
-    } else {
-      els.readyOverlay.classList.add('hidden');
-    }
-  }
-
-  function renderMistakes(used, max) {
-    els.mistakesRow.innerHTML = '';
-    for (let i = 0; i < max; i++) {
-      const slot = document.createElement('div');
-      slot.className = 'mistake-slot' + (i < used ? ' used' : '');
-      slot.textContent = '✕';
-      els.mistakesRow.appendChild(slot);
-    }
-  }
-
-  function setFeedback(text, type) {
-    els.feedbackMsg.textContent = text || '';
-    els.feedbackMsg.className = 'feedback' + (type ? ' ' + type : '');
-  }
-
-  function triggerShake() {
-    els.inputGroup.classList.remove('shake');
-    void els.inputGroup.offsetWidth;
-    els.inputGroup.classList.add('shake');
-  }
-
-  function renderTimer(payload) {
-    const pct = Math.max(0, Math.min(100, payload.ratio * 100));
-    els.timerBarFill.style.width = pct + '%';
-
-    const sec = payload.remainingMs / 1000;
-    els.timerText.textContent = sec.toFixed(1) + ' с';
-
-    els.timerBarFill.classList.remove('warn', 'danger');
-    if (sec <= 3.5) {
-      els.timerBarFill.classList.add('danger');
-    } else if (sec <= 7) {
-      els.timerBarFill.classList.add('warn');
-    }
-  }
-
-  function renderGameOver(snap) {
-    showScreen('gameover');
-    els.readyOverlay.classList.add('hidden');
-
-    els.winnerName.textContent = snap.winner ? snap.winner.name : 'Ничья';
-    els.gameoverSubtitle.textContent = snap.winner
-      ? `Осталось сердец: ${'❤️'.repeat(snap.winner.hearts)}`
-      : '';
-    els.statTotalWords.textContent = String(snap.wordsCount);
-    els.statLongestWord.textContent = snap.longestWord;
-
-    const sorted = [...snap.players].sort((a, b) => {
-      if (b.hearts !== a.hearts) return b.hearts - a.hearts;
-      return b.wordsScored - a.wordsScored;
-    });
-
-    els.finalStandings.innerHTML = '';
-    sorted.forEach((p, idx) => {
-      const row = document.createElement('div');
-      row.className = 'standing-row';
-      row.innerHTML = `
-        <span><strong>${idx + 1}. ${escapeHtml(p.name)}</strong></span>
-        <span>${p.wordsScored} слов · ${p.hearts > 0 ? '❤️'.repeat(p.hearts) : 'выбыл'}</span>
-      `;
-      els.finalStandings.appendChild(row);
-    });
-  }
-
-  function findLastMatchingIndex(word, targetChar) {
-    for (let i = word.length - 1; i >= 0; i--) {
-      if (word[i] === targetChar) return i;
-    }
-    return Math.max(0, word.length - 1);
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  Engine.setListeners({
-    onStateChange(_, snap) {
-      if (snap.phase === 'lobby') showScreen('lobby');
-      else if (snap.phase === 'picking') renderPicking(snap);
-    },
-    onRouletteReady(payload, snap) {
-      runRoulette(payload, snap);
-    },
-    onTurnReadyPrompt(_, snap) {
-      els.wordInput.value = '';
-      renderGame(snap);
-    },
-    onTurnStart(_, snap) {
-      els.wordInput.value = '';
-      renderGame(snap);
-      els.wordInput.focus();
-    },
-    onTimerTick(payload) {
-      renderTimer(payload);
-    },
-    onWordAccepted(payload) {
-      if (payload.modeJustSwitched) {
-        setFeedback(`🔥 20 слов пройдено! Теперь по 2 буквы`, 'info');
-      } else {
-        setFeedback(`✓ ${payload.word}`, 'success');
-      }
-    },
-    onMistake(payload) {
-      renderMistakes(payload.mistakesUsed, payload.maxMistakes);
-      setFeedback(`${payload.reason} (ошибка ${payload.mistakesUsed}/${payload.maxMistakes})`, 'error');
-      triggerShake();
-      els.wordInput.value = '';
-      els.wordInput.focus();
-    },
-    onHeartLost(payload) {
-      lastHitPlayerId = payload.player.id;
-      const msg = payload.justEliminated
-        ? `💔 ${payload.player.name}: ${payload.reason} — выбывает!`
-        : `💔 ${payload.player.name}: ${payload.reason} (−1 сердце)`;
-      setFeedback(msg, 'error');
-    },
-    onGameOver(_, snap) {
-      renderGameOver(snap);
-    }
+    els.letterGrid.appendChild(btn);
   });
+}
 
-  els.btnAddPlayer.addEventListener('click', () => {
-    if (lobbyPlayers.length >= Engine.CONFIG.MAX_PLAYERS) return;
-    lobbyPlayers.push(`Игрок ${lobbyPlayers.length + 1}`);
-    renderLobbyPlayers();
-  });
-
-  els.btnStartGame.addEventListener('click', () => {
-    setFeedback('', '');
-    Engine.startLetterPicking(lobbyPlayers, {
-      confirmTurn: els.optConfirmTurn.checked
-    });
-  });
-
-  els.btnPickingBack.addEventListener('click', () => {
-    Engine.abortToLobby();
-  });
-
-  els.btnExitGame.addEventListener('click', () => {
-    clearInterval(rouletteTimerId);
-    Engine.abortToLobby();
-  });
-
-  els.btnReadyGo.addEventListener('click', () => {
-    Engine.confirmTurnStart();
+// --- ЛОКАЛЬНЫЕ КОЛБЭКИ ---
+LocalEngine.setListeners({
+  onStateChange(_, snap) {
+    if (appMode !== 'local') return;
+    if (snap.phase === 'lobby') showScreen('menu');
+    else if (snap.phase === 'picking') renderLocalPicking(snap);
+  },
+  onRouletteReady(payload, snap) {
+    if (appMode !== 'local') return;
+    runRouletteAnimation(
+      payload.chosenPool,
+      snap.players.map((p) => p.name),
+      payload.pickedLetter,
+      payload.firstPlayer.name,
+      () => LocalEngine.beginMatch()
+    );
+  },
+  onTurnReadyPrompt(_, snap) {
+    if (appMode !== 'local') return;
+    els.wordInput.value = '';
+    renderSharedGame(snap, { isOnline: false, canType: !snap.awaitingReady });
+  },
+  onTurnStart(_, snap) {
+    if (appMode !== 'local') return;
+    els.wordInput.value = '';
+    renderSharedGame(snap, { isOnline: false, canType: true });
     els.wordInput.focus();
+  },
+  onTimerTick(payload) {
+    if (appMode !== 'local') return;
+    renderTimerBar(payload.remainingMs, payload.durationMs);
+  },
+  onWordAccepted(payload) {
+    if (appMode !== 'local') return;
+    setFeedback(
+      payload.modeJustSwitched ? '🔥 20 слов пройдено! Теперь по 2 буквы' : `✓ ${payload.word}`,
+      payload.modeJustSwitched ? 'info' : 'success'
+    );
+  },
+  onMistake(payload) {
+    if (appMode !== 'local') return;
+    renderMistakes(payload.mistakesUsed, payload.maxMistakes);
+    setFeedback(`${payload.reason} (ошибка ${payload.mistakesUsed}/${payload.maxMistakes})`, 'error');
+    triggerShake();
+    els.wordInput.value = '';
+    els.wordInput.focus();
+  },
+  onHeartLost(payload) {
+    if (appMode !== 'local') return;
+    lastHitPlayerId = payload.player.id;
+    setFeedback(
+      payload.justEliminated
+        ? `💔 ${payload.player.name}: ${payload.reason} — выбывает!`
+        : `💔 ${payload.player.name}: ${payload.reason} (−1 сердце)`,
+      'error'
+    );
+  },
+  onGameOver(_, snap) {
+    if (appMode !== 'local') return;
+    renderSharedGameOver(snap, { isOnline: false, isHost: true });
+  }
+});
+
+function renderLocalPicking(snap) {
+  showScreen('picking');
+  const current = snap.players[snap.pickingIndex];
+  els.pickingProgress.textContent = `Игрок ${snap.pickingIndex + 1} из ${snap.players.length}`;
+  els.pickingPlayerName.textContent = current ? current.name : '';
+  els.pickingSubtitle.textContent = 'Выберите любую стартовую букву';
+
+  els.letterGrid.querySelectorAll('.letter-btn').forEach((b) => {
+    b.disabled = false;
+    b.classList.remove('selected');
   });
 
-  els.wordForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const res = Engine.submitSuffix(els.wordInput.value);
+  els.chosenPreview.innerHTML = '';
+  snap.players.forEach((p) => {
+    if (!p.chosenLetter) return;
+    const chip = document.createElement('span');
+    chip.className = 'chosen-chip';
+    chip.textContent = `${p.name}: ${p.chosenLetter.toUpperCase()}`;
+    els.chosenPreview.appendChild(chip);
+  });
+}
+
+function runRouletteAnimation(letters, names, finalLetter, finalPlayerName, onDone) {
+  clearInterval(rouletteIntervalId);
+  showScreen('roulette');
+
+  const safeLetters = letters.length ? letters : [finalLetter];
+  const safeNames = names.length ? names : [finalPlayerName];
+  let ticks = 0;
+
+  rouletteIntervalId = setInterval(() => {
+    ticks++;
+    if (ticks < 14) {
+      els.rouletteLetter.textContent = safeLetters[ticks % safeLetters.length];
+      els.roulettePlayer.textContent = safeNames[ticks % safeNames.length];
+    } else {
+      clearInterval(rouletteIntervalId);
+      rouletteIntervalId = null;
+      els.rouletteLetter.textContent = finalLetter;
+      els.roulettePlayer.textContent = `Начинает: ${finalPlayerName}`;
+      if (typeof onDone === 'function') {
+        setTimeout(onDone, 750);
+      }
+    }
+  }, 90);
+}
+
+// --- ОБЩАЯ ОТРИСОВКА ИГРЫ И ПОБЕДЫ ---
+function renderSharedGame(snap, opts) {
+  showScreen('game');
+
+  els.statModeNet.classList.toggle('hidden', !opts.isOnline);
+  if (opts.isOnline && activeRoomCode) {
+    els.statModeNet.textContent = `🌐 ${activeRoomCode}`;
+  }
+
+  els.statWords.textContent = `Слов: ${snap.wordsCount}`;
+  const isDouble = snap.prefixMode === 'double';
+  els.statMode.textContent = isDouble ? '2 буквы (20+)' : '1 буква';
+  els.statMode.className = 'badge ' + (isDouble ? 'badge-double' : 'badge-accent');
+
+  els.gamePlayers.innerHTML = '';
+  snap.players.forEach((p, idx) => {
+    const pill = document.createElement('div');
+    pill.className = 'player-pill';
+    if (idx === snap.activePlayerIndex && !p.eliminated) pill.classList.add('active');
+    if (p.eliminated) pill.classList.add('eliminated');
+    if (p.id === lastHitPlayerId) pill.classList.add('hit');
+
+    const top = document.createElement('div');
+    top.className = 'player-pill-top';
+    if (opts.isOnline) {
+      const dot = document.createElement('span');
+      dot.className = 'status-dot' + (p.connected === false ? ' offline' : '');
+      top.appendChild(dot);
+    }
+    const nameEl = document.createElement('div');
+    nameEl.className = 'player-pill-name';
+    nameEl.textContent = (opts.isOnline && currentUser && p.id === currentUser.uid) ? `${p.name} (вы)` : p.name;
+    top.appendChild(nameEl);
+
+    const heartsEl = document.createElement('div');
+    heartsEl.className = 'player-pill-hearts';
+    heartsEl.textContent = '❤️'.repeat(p.hearts) + '🖤'.repeat(Math.max(0, RULES.START_HEARTS - p.hearts));
+
+    pill.appendChild(top);
+    pill.appendChild(heartsEl);
+    els.gamePlayers.appendChild(pill);
+  });
+  lastHitPlayerId = null;
+
+  const activePill = els.gamePlayers.querySelector('.player-pill.active');
+  if (activePill) {
+    activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
+
+  const isMyTurnOnline = opts.isOnline && snap.activePlayer && currentUser && snap.activePlayer.id === currentUser.uid;
+  els.activeTurnLabel.textContent = snap.activePlayer
+    ? (isMyTurnOnline ? '🔥 Ваш ход!' : `Ходит: ${snap.activePlayer.name}`)
+    : '';
+
+  els.prefixBadge.textContent = snap.currentPrefix;
+  els.prefixBadge.classList.toggle('double', isDouble);
+
+  // Доступность поля ввода
+  const canType = Boolean(opts.canType);
+  els.wordInput.disabled = !canType;
+  els.btnSubmitWord.disabled = !canType;
+  els.inputGroup.classList.toggle('locked', !canType);
+  els.wordInput.placeholder = canType
+    ? 'допишите слово...'
+    : (snap.activePlayer ? `ждём ход: ${snap.activePlayer.name}...` : 'ожидание...');
+
+  // Прошлое слово
+  if (snap.history.length === 0) {
+    els.lastWordBox.innerHTML = `<span class="muted">Первое слово раунда — буква «${escapeHtml(snap.currentPrefix.toUpperCase())}»</span>`;
+  } else {
+    const prevWord = snap.history[0].word;
+    const tailChar = Dict.getNextLetter(prevWord);
+    const tailIdx = findLastMatchingIndex(prevWord, tailChar);
+    const before = escapeHtml(prevWord.slice(0, tailIdx));
+    const hit = escapeHtml(prevWord[tailIdx] || '');
+    const after = escapeHtml(prevWord.slice(tailIdx + 1));
+    els.lastWordBox.innerHTML =
+      `<span class="muted">Прошлое:</span> <span class="last-word-text">${before}<span class="last-word-tail">${hit}</span>${after}</span>`;
+  }
+
+  renderMistakes(snap.mistakesUsed, snap.maxMistakes);
+
+  els.historyChips.innerHTML = '';
+  snap.history.slice(0, 6).forEach((item) => {
+    const chip = document.createElement('span');
+    chip.className = 'history-chip';
+    chip.innerHTML = `<strong>${escapeHtml(item.word)}</strong> · ${escapeHtml(item.playerName)}`;
+    els.historyChips.appendChild(chip);
+  });
+
+  if (!opts.isOnline && snap.awaitingReady && snap.activePlayer) {
+    els.readyPlayerName.textContent = snap.activePlayer.name;
+    els.readyPrefixHint.innerHTML = `Напишите слово на: <strong>${escapeHtml(snap.currentPrefix)}</strong>`;
+    els.readyOverlay.classList.remove('hidden');
+    els.timerBarFill.style.width = '100%';
+    els.timerBarFill.className = 'timer-fill';
+    els.timerText.textContent = `${snap.turnDurationSec.toFixed(1)} с`;
+  } else {
+    els.readyOverlay.classList.add('hidden');
+  }
+}
+
+function renderSharedGameOver(snap, opts) {
+  showScreen('gameover');
+  els.readyOverlay.classList.add('hidden');
+
+  els.winnerName.textContent = snap.winner ? snap.winner.name : 'Ничья';
+  els.gameoverSubtitle.textContent = snap.winner
+    ? `Осталось сердец: ${'❤️'.repeat(snap.winner.hearts)}`
+    : '';
+  els.statTotalWords.textContent = String(snap.wordsCount);
+  els.statLongestWord.textContent = snap.longestWord || '—';
+
+  const sorted = [...snap.players].sort((a, b) => {
+    if (b.hearts !== a.hearts) return b.hearts - a.hearts;
+    return b.wordsScored - a.wordsScored;
+  });
+
+  els.finalStandings.innerHTML = '';
+  sorted.forEach((p, idx) => {
+    const row = document.createElement('div');
+    row.className = 'standing-row';
+    row.innerHTML = `
+      <span><strong>${idx + 1}. ${escapeHtml(p.name)}</strong></span>
+      <span>${p.wordsScored} слов · ${p.hearts > 0 ? '❤️'.repeat(p.hearts) : 'выбыл'}</span>
+    `;
+    els.finalStandings.appendChild(row);
+  });
+
+  if (opts.isOnline && !opts.isHost) {
+    els.btnRematch.classList.add('hidden');
+    els.rematchWaitHint.classList.remove('hidden');
+  } else {
+    els.btnRematch.classList.remove('hidden');
+    els.rematchWaitHint.classList.add('hidden');
+  }
+}
+
+// =========================================================================
+// FIREBASE: ИНИЦИАЛИЗАЦИЯ, АВТОРИЗАЦИЯ И ОНЛАЙН-МУЛЬТИПЛЕЕР
+// =========================================================================
+
+function validateFirebaseConfig(cfg) {
+  if (!cfg || typeof cfg !== 'object') {
+    return 'Файл firebase-config.js не найден. Загрузите его рядом с index.html и вставьте ключи из Firebase Console.';
+  }
+  const required = ['apiKey', 'authDomain', 'databaseURL', 'projectId', 'appId'];
+  for (const key of required) {
+    const val = String(cfg[key] || '').trim();
+    if (!val || val.startsWith('ВСТАВЬТЕ_') || val.startsWith('YOUR_')) {
+      if (key === 'databaseURL') {
+        return 'В firebase-config.js не заполнено поле databaseURL. Создайте Realtime Database в Firebase Console и вставьте ссылку базы.';
+      }
+      return `В firebase-config.js не заполнено поле ${key}. Вставьте настройки вашего проекта Firebase.`;
+    }
+  }
+  return '';
+}
+
+function translateAuthError(err) {
+  const code = (err && err.code) || '';
+  switch (code) {
+    case 'auth/email-already-in-use': return 'Этот email уже зарегистрирован. Переключитесь на «Вход».';
+    case 'auth/invalid-email': return 'Неверный формат email.';
+    case 'auth/weak-password': return 'Слишком простой пароль (нужно минимум 6 символов).';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found': return 'Неверный email или пароль.';
+    case 'auth/operation-not-allowed': return 'Включите вход «Email/Password» в Firebase Console → Authentication → Sign-in method.';
+    case 'auth/too-many-requests': return 'Слишком много попыток. Подождите минуту.';
+    case 'auth/network-request-failed': return 'Нет связи с интернетом.';
+    default: return (err && err.message) ? `Ошибка: ${err.message}` : 'Не удалось выполнить вход.';
+  }
+}
+
+function initFirebase() {
+  const cfg = window.FIREBASE_CONFIG;
+  const errText = validateFirebaseConfig(cfg);
+  if (errText) {
+    els.firebaseWarning.textContent = errText;
+    els.firebaseWarning.classList.remove('hidden');
+    els.authCard.classList.add('hidden');
+    els.onlineActionsCard.classList.add('hidden');
+    return;
+  }
+
+  try {
+    const app = initializeApp(cfg);
+    auth = getAuth(app);
+    db = getDatabase(app);
+    fbReady = true;
+
+    // Синхронизация часов клиента с сервером Firebase
+    onValue(ref(db, '.info/serverTimeOffset'), (snap) => {
+      serverOffsetMs = Number(snap.val() || 0);
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      showOnlineError('');
+
+      if (!user) {
+        currentProfile = null;
+        detachRoomListeners();
+        els.profileBar.classList.add('hidden');
+        els.onlineActionsCard.classList.add('hidden');
+        els.authCard.classList.remove('hidden');
+        updateStartButtons();
+        if (appMode === 'online') showScreen('menu');
+        return;
+      }
+
+      await ensureUserProfile(user);
+      els.profileName.textContent = currentProfile.name;
+      els.profileTag.textContent = currentProfile.tag;
+      els.profileBar.classList.remove('hidden');
+      els.authCard.classList.add('hidden');
+      els.onlineActionsCard.classList.remove('hidden');
+      updateStartButtons();
+
+      setupGlobalPresence(user.uid);
+      await checkSavedRoomOrInvite();
+    });
+  } catch (err) {
+    els.firebaseWarning.textContent = 'Ошибка запуска Firebase: ' + (err.message || err);
+    els.firebaseWarning.classList.remove('hidden');
+  }
+}
+
+async function ensureUserProfile(user, preferredName) {
+  const userRef = ref(db, `users/${user.uid}`);
+  const snap = await get(userRef);
+  if (snap.exists() && snap.val().name && snap.val().tag) {
+    currentProfile = snap.val();
+    return currentProfile;
+  }
+
+  const fallbackName = (preferredName || pendingRegisterNick || (user.email ? user.email.split('@')[0] : 'Игрок')).trim().slice(0, 16) || 'Игрок';
+  pendingRegisterNick = '';
+  let tag = '';
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const num = Math.floor(1000 + Math.random() * 9000);
+    const candidate = `${fallbackName}#${num}`;
+    const key = candidate.toLowerCase().replace(/[.#$\[\]\/]/g, '_');
+    const tagSnap = await get(ref(db, `userTags/${key}`));
+    if (!tagSnap.exists()) {
+      tag = candidate;
+      await set(ref(db, `userTags/${key}`), user.uid);
+      break;
+    }
+  }
+  if (!tag) tag = `${fallbackName}#${user.uid.slice(0, 4).toUpperCase()}`;
+
+  currentProfile = {
+    name: fallbackName,
+    tag,
+    tagLower: tag.toLowerCase(),
+    online: true,
+    lastSeen: Date.now()
+  };
+  await update(userRef, currentProfile);
+  return currentProfile;
+}
+
+function setupGlobalPresence(uid) {
+  const onlineRef = ref(db, `users/${uid}/online`);
+  const lastSeenRef = ref(db, `users/${uid}/lastSeen`);
+  onValue(ref(db, '.info/connected'), (snap) => {
+    if (snap.val() === true) {
+      onDisconnect(onlineRef).set(false);
+      onDisconnect(lastSeenRef).set(serverTimestamp());
+      set(onlineRef, true);
+    }
+  });
+}
+
+async function checkSavedRoomOrInvite() {
+  if (pendingInviteRoomCode) {
+    const code = pendingInviteRoomCode;
+    pendingInviteRoomCode = '';
+    clearInviteCodeFromUrl();
+    els.joinRoomCode.value = code;
+    await joinOnlineRoom(code);
+    return;
+  }
+
+  const saved = localStorage.getItem('word_chain_last_room') || '';
+  if (saved.length === 6) {
+    const snap = await get(ref(db, `rooms/${saved}`));
+    if (snap.exists() && snap.val().players && snap.val().players[currentUser.uid]) {
+      els.rejoinCode.textContent = saved;
+      els.rejoinBanner.classList.remove('hidden');
+      return;
+    }
+    localStorage.removeItem('word_chain_last_room');
+  }
+  els.rejoinBanner.classList.add('hidden');
+}
+
+// --- АВТОРИЗАЦИЯ UI ---
+function setAuthTab(mode) {
+  authMode = mode;
+  els.authTabLogin.classList.toggle('active', mode === 'login');
+  els.authTabRegister.classList.toggle('active', mode === 'register');
+  els.authNameField.classList.toggle('hidden', mode !== 'register');
+  els.btnAuthSubmit.textContent = mode === 'register' ? 'Создать аккаунт' : 'Войти';
+  showOnlineError('');
+}
+
+els.authTabLogin.addEventListener('click', () => setAuthTab('login'));
+els.authTabRegister.addEventListener('click', () => setAuthTab('register'));
+
+els.authForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!fbReady) return;
+  showOnlineError('');
+
+  const email = els.authEmail.value.trim();
+  const password = els.authPassword.value;
+  const nick = els.authName.value.trim();
+
+  if (authMode === 'register' && nick.length < 2) {
+    showOnlineError('Введите ник (минимум 2 символа).');
+    return;
+  }
+
+  els.btnAuthSubmit.disabled = true;
+  try {
+    if (authMode === 'register') {
+      pendingRegisterNick = nick;
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      await ensureUserProfile(cred.user, nick);
+      els.profileName.textContent = currentProfile.name;
+      els.profileTag.textContent = currentProfile.tag;
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
+  } catch (err) {
+    showOnlineError(translateAuthError(err));
+  } finally {
+    els.btnAuthSubmit.disabled = false;
+  }
+});
+
+els.btnLogout.addEventListener('click', async () => {
+  if (activeRoomCode) await leaveOnlineRoom();
+  localStorage.removeItem('word_chain_last_room');
+  if (auth) await signOut(auth);
+});
+
+// --- СОЗДАНИЕ И ВХОД В КОМНАТУ ---
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+async function createOnlineRoom() {
+  if (!fbReady || !currentUser || !currentProfile) return;
+  showOnlineError('');
+  els.btnCreateRoom.disabled = true;
+
+  try {
+    let code = '';
+    for (let i = 0; i < 6; i++) {
+      const candidate = generateRoomCode();
+      const exists = await get(ref(db, `rooms/${candidate}`));
+      if (!exists.exists()) {
+        code = candidate;
+        break;
+      }
+    }
+    if (!code) throw new Error('Не удалось сгенерировать код комнаты');
+
+    const now = serverNow();
+    const roomObj = {
+      code,
+      hostUid: currentUser.uid,
+      phase: 'lobby',
+      createdAt: now,
+      updatedAt: now,
+      order: [currentUser.uid],
+      players: {
+        [currentUser.uid]: {
+          uid: currentUser.uid,
+          name: currentProfile.name,
+          tag: currentProfile.tag,
+          connected: true,
+          hearts: RULES.START_HEARTS,
+          eliminated: false,
+          chosenLetter: '',
+          wordsScored: 0,
+          joinedAt: now
+        }
+      }
+    };
+
+    await set(ref(db, `rooms/${code}`), roomObj);
+    attachToRoom(code);
+  } catch (err) {
+    showOnlineError('Не удалось создать комнату: ' + (err.message || err));
+  } finally {
+    updateStartButtons();
+  }
+}
+
+async function joinOnlineRoom(rawCode) {
+  if (!fbReady || !currentUser || !currentProfile) return;
+  const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 6) {
+    showOnlineError('Код комнаты должен состоять из 6 символов.');
+    return;
+  }
+
+  showOnlineError('');
+  els.btnJoinRoom.disabled = true;
+
+  try {
+    const roomRef = ref(db, `rooms/${code}`);
+    const result = await runTransaction(roomRef, (room) => {
+      if (!room) return; // Комнаты нет (abort)
+
+      room.players = room.players || {};
+      room.order = Array.isArray(room.order) ? room.order : Object.keys(room.players);
+
+      // Если игрок уже в этой комнате — просто восстанавливаем подключение
+      if (room.players[currentUser.uid]) {
+        room.players[currentUser.uid].connected = true;
+        room.players[currentUser.uid].name = currentProfile.name;
+        room.updatedAt = serverNow();
+        return room;
+      }
+
+      if (room.phase !== 'lobby') return; // Игра уже идёт
+      if (room.order.length >= RULES.MAX_PLAYERS) return; // Мест нет
+
+      room.players[currentUser.uid] = {
+        uid: currentUser.uid,
+        name: currentProfile.name,
+        tag: currentProfile.tag,
+        connected: true,
+        hearts: RULES.START_HEARTS,
+        eliminated: false,
+        chosenLetter: '',
+        wordsScored: 0,
+        joinedAt: serverNow()
+      };
+      if (!room.order.includes(currentUser.uid)) room.order.push(currentUser.uid);
+      room.updatedAt = serverNow();
+      return room;
+    });
+
+    if (!result.committed) {
+      const snap = await get(roomRef);
+      if (!snap.exists()) showOnlineError(`Комната «${code}» не найдена.`);
+      else if (snap.val().phase !== 'lobby') showOnlineError('В этой комнате игра уже началась.');
+      else showOnlineError('В комнате уже максимум 6 игроков.');
+      return;
+    }
+
+    attachToRoom(code);
+  } catch (err) {
+    showOnlineError('Ошибка входа в комнату: ' + (err.message || err));
+  } finally {
+    updateStartButtons();
+  }
+}
+
+els.btnCreateRoom.addEventListener('click', createOnlineRoom);
+els.btnJoinRoom.addEventListener('click', () => joinOnlineRoom(els.joinRoomCode.value));
+els.joinRoomCode.addEventListener('input', () => {
+  els.joinRoomCode.value = els.joinRoomCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+});
+els.joinRoomCode.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') joinOnlineRoom(els.joinRoomCode.value);
+});
+els.btnRejoinRoom.addEventListener('click', () => {
+  const saved = localStorage.getItem('word_chain_last_room');
+  if (saved) joinOnlineRoom(saved);
+});
+
+// --- ПОДПИСКА НА КОМНАТУ ---
+function detachRoomListeners() {
+  stopOnlineTimer();
+  clearTimeout(onlineFallbackTimeoutId);
+  clearInterval(rouletteIntervalId);
+  if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+  if (connUnsub) { connUnsub(); connUnsub = null; }
+  activeRoomCode = null;
+  activeRoomData = null;
+  onlineRouletteStartKey = '';
+  lastOnlineTurnKey = '';
+  lastOnlineFeedbackId = 0;
+}
+
+function attachToRoom(code) {
+  detachRoomListeners();
+  appMode = 'online';
+  activeRoomCode = code;
+  localStorage.setItem('word_chain_last_room', code);
+  els.rejoinBanner.classList.add('hidden');
+  setFeedback('', '');
+
+  const myConnRef = ref(db, `rooms/${code}/players/${currentUser.uid}/connected`);
+  connUnsub = onValue(ref(db, '.info/connected'), (snap) => {
+    if (snap.val() === true && activeRoomCode === code) {
+      onDisconnect(myConnRef).set(false);
+      set(myConnRef, true);
+    }
+  });
+
+  roomUnsub = onValue(ref(db, `rooms/${code}`), (snap) => {
+    if (!snap.exists()) {
+      detachRoomListeners();
+      localStorage.removeItem('word_chain_last_room');
+      showScreen('menu');
+      showOnlineError('Комната была закрыта.');
+      return;
+    }
+
+    const room = snap.val();
+    if (!room.players || !room.players[currentUser.uid]) {
+      detachRoomListeners();
+      localStorage.removeItem('word_chain_last_room');
+      showScreen('menu');
+      return;
+    }
+
+    activeRoomData = room;
+    handleOnlineRoomUpdate(room);
+  });
+}
+
+function getOrderedRoomPlayers(room) {
+  const map = room.players || {};
+  const order = Array.isArray(room.order)
+    ? room.order
+    : (room.order && typeof room.order === 'object' ? Object.values(room.order) : Object.keys(map));
+  const result = [];
+  order.forEach((uid) => {
+    if (map[uid]) result.push(map[uid]);
+  });
+  Object.keys(map).forEach((uid) => {
+    if (!order.includes(uid)) result.push(map[uid]);
+  });
+  return result;
+}
+
+function findNextAliveUid(room, fromUid) {
+  const list = getOrderedRoomPlayers(room);
+  const startIdx = Math.max(0, list.findIndex((p) => p.uid === fromUid));
+  for (let step = 1; step <= list.length; step++) {
+    const p = list[(startIdx + step) % list.length];
+    if (!p.eliminated) return p.uid;
+  }
+  return null;
+}
+
+function handleOnlineRoomUpdate(room) {
+  clearTimeout(onlineFallbackTimeoutId);
+  const players = getOrderedRoomPlayers(room);
+  const isHost = room.hostUid === currentUser.uid;
+
+  // Если хост отключился в лобби/игре — не блокируем, подстрахуем переходы
+  if (room.phase === 'lobby') {
+    stopOnlineTimer();
+    onlineRouletteStartKey = '';
+    lastOnlineTurnKey = '';
+    lastOnlineFeedbackId = 0;
+    renderOnlineLobby(room, players, isHost);
+    return;
+  }
+
+  if (room.phase === 'picking') {
+    stopOnlineTimer();
+    onlineRouletteStartKey = '';
+    lastOnlineTurnKey = '';
+    lastOnlineFeedbackId = 0;
+    renderOnlinePicking(room, players);
+
+    const activePickers = players.filter((p) => !p.eliminated);
+    const allPicked = activePickers.length >= RULES.MIN_PLAYERS && activePickers.every((p) => Boolean(p.chosenLetter));
+    if (allPicked) {
+      const delay = isHost ? 120 : 1400;
+      onlineFallbackTimeoutId = setTimeout(() => triggerOnlineRoulette(), delay);
+    }
+    return;
+  }
+
+  if (room.phase === 'roulette' && room.roulette) {
+    stopOnlineTimer();
+    const r = room.roulette;
+    const key = `${r.startedAt}_${r.pickedLetter}_${r.firstUid}`;
+    if (onlineRouletteStartKey !== key) {
+      onlineRouletteStartKey = key;
+      const firstPlayer = (room.players && room.players[r.firstUid]) || players[0];
+      runRouletteAnimation(
+        Array.isArray(r.chosenPool) ? r.chosenPool : [r.pickedLetter],
+        players.map((p) => p.name),
+        r.pickedLetter,
+        firstPlayer ? firstPlayer.name : 'Игрок',
+        null
+      );
+    }
+    const msLeft = Math.max(0, (r.matchStartAt || serverNow()) - serverNow());
+    const delay = isHost ? msLeft : msLeft + 1200;
+    onlineFallbackTimeoutId = setTimeout(() => triggerOnlineMatchBegin(), delay);
+    return;
+  }
+
+  if (room.phase === 'playing' && room.game) {
+    renderOnlinePlaying(room, players);
+    return;
+  }
+
+  if (room.phase === 'gameover' && room.game) {
+    stopOnlineTimer();
+    const snap = buildOnlineSnapshot(room, players);
+    renderSharedGameOver(snap, { isOnline: true, isHost });
+  }
+}
+
+// --- ОНЛАЙН-ЛОББИ ---
+function renderOnlineLobby(room, players, isHost) {
+  showScreen('roomLobby');
+  els.roomLobbyCode.textContent = room.code;
+  els.roomPlayersCount.textContent = String(players.length);
+
+  els.roomPlayersList.innerHTML = '';
+  players.forEach((p) => {
+    const item = document.createElement('div');
+    item.className = 'online-player-item';
+
+    const left = document.createElement('div');
+    left.className = 'online-player-left';
+    const dot = document.createElement('span');
+    dot.className = 'status-dot' + (p.connected === false ? ' offline' : '');
+    const name = document.createElement('span');
+    name.className = 'online-player-name';
+    name.textContent = p.name;
+    left.appendChild(dot);
+    left.appendChild(name);
+    item.appendChild(left);
+
+    const tags = document.createElement('div');
+    tags.style.display = 'flex';
+    tags.style.gap = '5px';
+    if (p.uid === room.hostUid) {
+      const t = document.createElement('span');
+      t.className = 'role-tag';
+      t.textContent = 'Хост';
+      tags.appendChild(t);
+    }
+    if (p.uid === currentUser.uid) {
+      const t = document.createElement('span');
+      t.className = 'role-tag me';
+      t.textContent = 'Вы';
+      tags.appendChild(t);
+    }
+    item.appendChild(tags);
+    els.roomPlayersList.appendChild(item);
+  });
+
+  if (isHost) {
+    els.btnStartOnline.classList.remove('hidden');
+    const enough = players.length >= RULES.MIN_PLAYERS;
+    els.btnStartOnline.disabled = !enough;
+    els.roomLobbyStatus.textContent = enough
+      ? 'Можно начинать игру! Все игроки готовы.'
+      : 'Отправьте код или ссылку другу — нужно минимум 2 игрока.';
+  } else {
+    els.btnStartOnline.classList.add('hidden');
+    const hostName = (room.players[room.hostUid] && room.players[room.hostUid].name) || 'хост';
+    els.roomLobbyStatus.textContent = `Ждём, пока ${hostName} нажмёт «Начать игру»...`;
+  }
+}
+
+els.btnCopyCode.addEventListener('click', async () => {
+  if (!activeRoomCode) return;
+  try {
+    await navigator.clipboard.writeText(activeRoomCode);
+    els.roomShareHint.textContent = 'Код скопирован!';
+  } catch (_) {
+    els.roomShareHint.textContent = `Код: ${activeRoomCode}`;
+  }
+  setTimeout(() => { els.roomShareHint.textContent = ''; }, 2200);
+});
+
+els.btnShareLink.addEventListener('click', async () => {
+  if (!activeRoomCode) return;
+  const url = `${window.location.origin}${window.location.pathname}?room=${activeRoomCode}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: 'Слова Онлайн',
+        text: `Заходи ко мне в комнату! Код: ${activeRoomCode}`,
+        url
+      });
+      return;
+    } catch (_) {}
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    els.roomShareHint.textContent = 'Ссылка-приглашение скопирована!';
+  } catch (_) {
+    els.roomShareHint.textContent = url;
+  }
+  setTimeout(() => { els.roomShareHint.textContent = ''; }, 2500);
+});
+
+els.btnStartOnline.addEventListener('click', async () => {
+  if (!activeRoomCode || !activeRoomData) return;
+  const roomRef = ref(db, `rooms/${activeRoomCode}`);
+  await runTransaction(roomRef, (room) => {
+    if (!room || room.phase !== 'lobby' || room.hostUid !== currentUser.uid) return;
+    const players = getOrderedRoomPlayers(room);
+    if (players.length < RULES.MIN_PLAYERS) return;
+    room.phase = 'picking';
+    room.roulette = null;
+    room.game = null;
+    players.forEach((p) => {
+      room.players[p.uid].hearts = RULES.START_HEARTS;
+      room.players[p.uid].eliminated = false;
+      room.players[p.uid].chosenLetter = '';
+      room.players[p.uid].wordsScored = 0;
+    });
+    room.updatedAt = serverNow();
+    return room;
+  });
+});
+
+// --- ОНЛАЙН: ВЫБОР БУКВЫ ---
+function renderOnlinePicking(room, players) {
+  showScreen('picking');
+  const activePickers = players.filter((p) => !p.eliminated);
+  const pickedCount = activePickers.filter((p) => Boolean(p.chosenLetter)).length;
+  const me = room.players[currentUser.uid];
+  const myLetter = me ? me.chosenLetter : '';
+
+  els.pickingProgress.textContent = `Выбрали: ${pickedCount} из ${activePickers.length}`;
+  els.pickingPlayerName.textContent = myLetter
+    ? `Ваша буква: «${myLetter.toUpperCase()}»`
+    : 'Выберите стартовую букву';
+  els.pickingSubtitle.textContent = myLetter
+    ? 'Ждём остальных игроков...'
+    : 'Каждый выбирает букву на своём телефоне';
+
+  els.letterGrid.querySelectorAll('.letter-btn').forEach((b) => {
+    const l = b.dataset.letter;
+    b.classList.toggle('selected', l === myLetter);
+    b.disabled = Boolean(myLetter);
+  });
+
+  els.chosenPreview.innerHTML = '';
+  activePickers.forEach((p) => {
+    const chip = document.createElement('span');
+    chip.className = 'chosen-chip' + (p.chosenLetter ? '' : ' pending');
+    chip.textContent = p.chosenLetter
+      ? `${p.name}: ${p.chosenLetter.toUpperCase()}`
+      : `${p.name}: думает...`;
+    els.chosenPreview.appendChild(chip);
+  });
+}
+
+async function pickOnlineLetter(letter) {
+  if (!activeRoomCode || !activeRoomData || activeRoomData.phase !== 'picking') return;
+  const clean = Dict.normalize(letter);
+  if (!Dict.PLAYABLE_LETTERS.includes(clean)) return;
+  await set(ref(db, `rooms/${activeRoomCode}/players/${currentUser.uid}/chosenLetter`), clean);
+}
+
+async function triggerOnlineRoulette() {
+  if (!activeRoomCode) return;
+  const roomRef = ref(db, `rooms/${activeRoomCode}`);
+  await runTransaction(roomRef, (room) => {
+    if (!room || room.phase !== 'picking') return;
+    const activePickers = getOrderedRoomPlayers(room).filter((p) => !p.eliminated);
+    if (activePickers.length < RULES.MIN_PLAYERS) return;
+    if (!activePickers.every((p) => Boolean(p.chosenLetter))) return;
+
+    const chosenPool = activePickers.map((p) => p.chosenLetter);
+    const pickedLetter = chosenPool[Math.floor(Math.random() * chosenPool.length)];
+    const firstPlayer = activePickers[Math.floor(Math.random() * activePickers.length)];
+    const now = serverNow();
+
+    room.phase = 'roulette';
+    room.roulette = {
+      chosenPool,
+      pickedLetter,
+      firstUid: firstPlayer.uid,
+      startedAt: now,
+      matchStartAt: now + 2200
+    };
+    room.updatedAt = now;
+    return room;
+  });
+}
+
+async function triggerOnlineMatchBegin() {
+  if (!activeRoomCode) return;
+  const roomRef = ref(db, `rooms/${activeRoomCode}`);
+  await runTransaction(roomRef, (room) => {
+    if (!room || room.phase !== 'roulette' || !room.roulette) return;
+    const now = serverNow();
+    const durationSec = RULES.calcTurnDuration(0);
+
+    room.phase = 'playing';
+    room.game = {
+      turnNumber: 1,
+      activeUid: room.roulette.firstUid,
+      currentPrefix: room.roulette.pickedLetter,
+      prefixMode: 'single',
+      wordsCount: 0,
+      usedWords: {},
+      history: [],
+      longestWord: '—',
+      mistakesUsed: 0,
+      turnDurationSec: durationSec,
+      turnStartedAt: now,
+      turnDeadlineAt: now + durationSec * 1000,
+      lastFeedback: { id: 1, type: 'info', text: 'Игра началась!', hitUid: '' },
+      winnerUid: ''
+    };
+    room.updatedAt = now;
+    return room;
+  });
+}
+
+// --- ОНЛАЙН: ИГРОВОЙ ПРОЦЕСС ---
+function buildOnlineSnapshot(room, players) {
+  const g = room.game || {};
+  const mappedPlayers = players.map((p) => ({
+    id: p.uid,
+    name: p.name,
+    hearts: Number(p.hearts || 0),
+    eliminated: Boolean(p.eliminated),
+    wordsScored: Number(p.wordsScored || 0),
+    connected: p.connected !== false
+  }));
+  const activeIdx = Math.max(0, mappedPlayers.findIndex((p) => p.id === g.activeUid));
+  const winnerObj = g.winnerUid ? mappedPlayers.find((p) => p.id === g.winnerUid) || null : null;
+
+  return {
+    phase: room.phase,
+    players: mappedPlayers,
+    activePlayerIndex: activeIdx,
+    activePlayer: mappedPlayers[activeIdx] || null,
+    currentPrefix: g.currentPrefix || 'а',
+    prefixMode: g.prefixMode || 'single',
+    wordsCount: Number(g.wordsCount || 0),
+    history: Array.isArray(g.history) ? g.history.slice(0, 8) : [],
+    mistakesUsed: Number(g.mistakesUsed || 0),
+    maxMistakes: RULES.MAX_MISTAKES,
+    turnDurationSec: Number(g.turnDurationSec || RULES.MAX_TIME_SEC),
+    awaitingReady: false,
+    winner: winnerObj,
+    longestWord: g.longestWord || '—'
+  };
+}
+
+function renderOnlinePlaying(room, players) {
+  const g = room.game;
+  const snap = buildOnlineSnapshot(room, players);
+  const isMyTurn = g.activeUid === currentUser.uid && !(room.players[currentUser.uid] && room.players[currentUser.uid].eliminated);
+
+  if (g.lastFeedback && g.lastFeedback.id && g.lastFeedback.id !== lastOnlineFeedbackId) {
+    lastOnlineFeedbackId = g.lastFeedback.id;
+    if (g.lastFeedback.hitUid) lastHitPlayerId = g.lastFeedback.hitUid;
+    setFeedback(g.lastFeedback.text || '', g.lastFeedback.type || '');
+    if (g.lastFeedback.type === 'error' && isMyTurn) triggerShake();
+  }
+
+  const turnKey = `${g.turnNumber}_${g.activeUid}`;
+  const isNewTurn = turnKey !== lastOnlineTurnKey;
+  if (isNewTurn) {
+    lastOnlineTurnKey = turnKey;
+    els.wordInput.value = '';
+  }
+
+  renderSharedGame(snap, { isOnline: true, canType: isMyTurn });
+
+  if (isNewTurn && isMyTurn) {
+    els.wordInput.focus();
+  }
+
+  startOnlineTimer(room);
+}
+
+function stopOnlineTimer() {
+  if (onlineTimerRafId !== null) {
+    cancelAnimationFrame(onlineTimerRafId);
+    onlineTimerRafId = null;
+  }
+}
+
+function startOnlineTimer(room) {
+  stopOnlineTimer();
+  const g = room.game;
+  if (!g || room.phase !== 'playing') return;
+
+  const durationMs = Number(g.turnDurationSec || RULES.MAX_TIME_SEC) * 1000;
+  const deadlineAt = Number(g.turnDeadlineAt || serverNow());
+  const expectedTurn = Number(g.turnNumber || 1);
+  const isMyTurn = g.activeUid === currentUser.uid;
+  const isHost = room.hostUid === currentUser.uid;
+  let timeoutTriggered = false;
+
+  function tick() {
+    if (!activeRoomData || activeRoomData.phase !== 'playing' || !activeRoomData.game) {
+      onlineTimerRafId = null;
+      return;
+    }
+    if (Number(activeRoomData.game.turnNumber) !== expectedTurn) {
+      onlineTimerRafId = null;
+      return;
+    }
+
+    const now = serverNow();
+    const remainingMs = Math.max(0, deadlineAt - now);
+    renderTimerBar(remainingMs, durationMs);
+
+    if (remainingMs <= 0 && !timeoutTriggered) {
+      // Активный игрок фиксирует таймаут сразу; если он вылетел — подхватывает хост через 1.2 с, любой другой через 2.5 с
+      const overdue = now - deadlineAt;
+      const shouldClaim = isMyTurn || (isHost && overdue >= 1200) || overdue >= 2500;
+      if (shouldClaim) {
+        timeoutTriggered = true;
+        handleOnlineTimeout(expectedTurn);
+        return;
+      }
+    }
+
+    onlineTimerRafId = requestAnimationFrame(tick);
+  }
+
+  onlineTimerRafId = requestAnimationFrame(tick);
+}
+
+async function submitOnlineSuffix(rawSuffix) {
+  if (isSubmittingOnline || !activeRoomCode || !activeRoomData || activeRoomData.phase !== 'playing') return;
+  const g = activeRoomData.game;
+  if (!g || g.activeUid !== currentUser.uid) return;
+
+  const suffix = Dict.normalize(rawSuffix);
+  if (!suffix) {
+    setFeedback('Допишите окончание слова', 'info');
+    triggerShake();
+    els.wordInput.focus();
+    return;
+  }
+
+  const fullWord = (g.currentPrefix || '') + suffix;
+  if (!Dict.isRussianWord(fullWord)) {
+    setFeedback('Пишите только русскими буквами', 'info');
+    triggerShake();
+    els.wordInput.focus();
+    return;
+  }
+
+  if (fullWord.length < Dict.MIN_WORD_LENGTH) {
+    setFeedback('Минимум 2 буквы в слове', 'info');
+    triggerShake();
+    els.wordInput.focus();
+    return;
+  }
+
+  const expectedTurn = Number(g.turnNumber);
+  const dictHasWord = Dict.has(fullWord);
+  isSubmittingOnline = true;
+  els.btnSubmitWord.disabled = true;
+
+  try {
+    const roomRef = ref(db, `rooms/${activeRoomCode}`);
+    await runTransaction(roomRef, (room) => {
+      if (!room || room.phase !== 'playing' || !room.game) return;
+      if (Number(room.game.turnNumber) !== expectedTurn) return;
+      if (room.game.activeUid !== currentUser.uid) return;
+
+      const now = serverNow();
+      const usedMap = room.game.usedWords || {};
+      const usedSet = new Set(Object.keys(usedMap));
+      const nextFbId = Number((room.game.lastFeedback && room.game.lastFeedback.id) || 0) + 1;
+
+      if (usedSet.has(fullWord) || !dictHasWord) {
+        const reason = usedSet.has(fullWord) ? `«${fullWord}» — уже было` : `«${fullWord}» — нет в словаре`;
+        const nextMistakes = Number(room.game.mistakesUsed || 0) + 1;
+
+        if (nextMistakes >= RULES.MAX_MISTAKES) {
+          applyOnlineHeartLossInTx(room, `${reason} (5 из 5 ошибок)`, now, nextFbId);
+        } else {
+          room.game.mistakesUsed = nextMistakes;
+          room.game.lastFeedback = {
+            id: nextFbId,
+            type: 'error',
+            text: `${reason} (ошибка ${nextMistakes}/${RULES.MAX_MISTAKES})`,
+            hitUid: ''
+          };
+        }
+        room.updatedAt = now;
+        return room;
+      }
+
+      // Слово принято!
+      const activePlayer = room.players[currentUser.uid];
+      usedMap[fullWord] = true;
+      room.game.usedWords = usedMap;
+      usedSet.add(fullWord);
+
+      const newWordsCount = Number(room.game.wordsCount || 0) + 1;
+      room.game.wordsCount = newWordsCount;
+      activePlayer.wordsScored = Number(activePlayer.wordsScored || 0) + 1;
+
+      if (!room.game.longestWord || room.game.longestWord === '—' || fullWord.length > room.game.longestWord.length) {
+        room.game.longestWord = fullWord;
+      }
+
+      const prevHistory = Array.isArray(room.game.history) ? room.game.history : [];
+      room.game.history = [
+        { word: fullWord, playerName: activePlayer.name, uid: currentUser.uid, prefix: room.game.currentPrefix },
+        ...prevHistory
+      ].slice(0, 60);
+
+      const nextPick = Dict.pickNextPrefix(fullWord, usedSet, newWordsCount);
+      const switched = room.game.prefixMode === 'single' && nextPick.mode === 'double';
+      room.game.currentPrefix = nextPick.prefix;
+      room.game.prefixMode = nextPick.mode;
+
+      const nextUid = findNextAliveUid(room, currentUser.uid);
+      const nextDuration = RULES.calcTurnDuration(newWordsCount);
+
+      room.game.activeUid = nextUid;
+      room.game.mistakesUsed = 0;
+      room.game.turnNumber = expectedTurn + 1;
+      room.game.turnDurationSec = nextDuration;
+      room.game.turnStartedAt = now;
+      room.game.turnDeadlineAt = now + nextDuration * 1000;
+      room.game.lastFeedback = {
+        id: nextFbId,
+        type: switched ? 'info' : 'success',
+        text: switched ? `🔥 20 слов! Теперь 2 буквы («${fullWord}»)` : `✓ ${activePlayer.name}: ${fullWord}`,
+        hitUid: ''
+      };
+      room.updatedAt = now;
+      return room;
+    });
+
+    els.wordInput.value = '';
+  } finally {
+    isSubmittingOnline = false;
+    if (activeRoomData && activeRoomData.phase === 'playing' && activeRoomData.game && activeRoomData.game.activeUid === currentUser.uid) {
+      els.btnSubmitWord.disabled = false;
+      els.wordInput.focus();
+    }
+  }
+}
+
+function applyOnlineHeartLossInTx(room, reason, now, fbId) {
+  const loserUid = room.game.activeUid;
+  const loser = room.players[loserUid];
+  if (loser) {
+    loser.hearts = Math.max(0, Number(loser.hearts || 0) - 1);
+    if (loser.hearts === 0) loser.eliminated = true;
+  }
+
+  const justEliminated = loser && loser.hearts === 0;
+  const loserName = loser ? loser.name : 'Игрок';
+  const msg = justEliminated
+    ? `💔 ${loserName}: ${reason} — выбывает!`
+    : `💔 ${loserName}: ${reason} (−1 сердце)`;
+
+  room.game.lastFeedback = {
+    id: fbId,
+    type: 'error',
+    text: msg,
+    hitUid: loserUid
+  };
+
+  const alive = getOrderedRoomPlayers(room).filter((p) => !p.eliminated);
+  if (alive.length <= 1) {
+    room.phase = 'gameover';
+    room.game.winnerUid = alive[0] ? alive[0].uid : '';
+    return;
+  }
+
+  const nextUid = findNextAliveUid(room, loserUid);
+  const usedSet = new Set(Object.keys(room.game.usedWords || {}));
+  if (!Dict.hasUnusedForPrefix(room.game.currentPrefix, usedSet)) {
+    const nextPick = Dict.pickNextPrefix(room.game.currentPrefix, usedSet, Number(room.game.wordsCount || 0));
+    room.game.currentPrefix = nextPick.prefix;
+    room.game.prefixMode = nextPick.mode;
+  }
+
+  const nextDuration = RULES.calcTurnDuration(Number(room.game.wordsCount || 0));
+  room.game.activeUid = nextUid;
+  room.game.mistakesUsed = 0;
+  room.game.turnNumber = Number(room.game.turnNumber || 1) + 1;
+  room.game.turnDurationSec = nextDuration;
+  room.game.turnStartedAt = now;
+  room.game.turnDeadlineAt = now + nextDuration * 1000;
+}
+
+async function handleOnlineTimeout(expectedTurn) {
+  if (!activeRoomCode) return;
+  const roomRef = ref(db, `rooms/${activeRoomCode}`);
+  await runTransaction(roomRef, (room) => {
+    if (!room || room.phase !== 'playing' || !room.game) return;
+    if (Number(room.game.turnNumber) !== expectedTurn) return;
+    const now = serverNow();
+    if (now < Number(room.game.turnDeadlineAt || 0) - 250) return;
+
+    const nextFbId = Number((room.game.lastFeedback && room.game.lastFeedback.id) || 0) + 1;
+    applyOnlineHeartLossInTx(room, 'Время вышло!', now, nextFbId);
+    room.updatedAt = now;
+    return room;
+  });
+}
+
+async function leaveOnlineRoom() {
+  const code = activeRoomCode;
+  detachRoomListeners();
+  localStorage.removeItem('word_chain_last_room');
+  showScreen('menu');
+
+  if (!code || !currentUser || !fbReady) return;
+  const roomRef = ref(db, `rooms/${code}`);
+
+  try {
+    const res = await runTransaction(roomRef, (room) => {
+      if (!room || !room.players || !room.players[currentUser.uid]) return;
+      const now = serverNow();
+
+      if (room.phase === 'lobby' || room.phase === 'gameover') {
+        delete room.players[currentUser.uid];
+        room.order = (Array.isArray(room.order) ? room.order : Object.keys(room.players))
+          .filter((uid) => uid !== currentUser.uid && room.players[uid]);
+        if (room.order.length === 0) return null; // Удаляем пустую комнату
+        if (room.hostUid === currentUser.uid) room.hostUid = room.order[0];
+        room.updatedAt = now;
+        return room;
+      }
+
+      // Выход во время активной игры или выбора букв
+      const me = room.players[currentUser.uid];
+      me.connected = false;
+      me.hearts = 0;
+      me.eliminated = true;
+
+      const remaining = getOrderedRoomPlayers(room).filter((p) => !p.eliminated);
+      if (room.hostUid === currentUser.uid && remaining.length > 0) {
+        room.hostUid = remaining[0].uid;
+      }
+
+      if (room.phase === 'picking') {
+        if (remaining.length < RULES.MIN_PLAYERS) {
+          room.phase = 'lobby';
+        }
+      } else if (room.phase === 'playing' && room.game) {
+        const nextFbId = Number((room.game.lastFeedback && room.game.lastFeedback.id) || 0) + 1;
+        if (remaining.length <= 1) {
+          room.phase = 'gameover';
+          room.game.winnerUid = remaining[0] ? remaining[0].uid : '';
+          room.game.lastFeedback = { id: nextFbId, type: 'info', text: `${me.name} покинул игру`, hitUid: '' };
+        } else if (room.game.activeUid === currentUser.uid) {
+          const nextUid = findNextAliveUid(room, currentUser.uid);
+          const nextDuration = RULES.calcTurnDuration(Number(room.game.wordsCount || 0));
+          room.game.activeUid = nextUid;
+          room.game.mistakesUsed = 0;
+          room.game.turnNumber = Number(room.game.turnNumber || 1) + 1;
+          room.game.turnDurationSec = nextDuration;
+          room.game.turnStartedAt = now;
+          room.game.turnDeadlineAt = now + nextDuration * 1000;
+          room.game.lastFeedback = { id: nextFbId, type: 'info', text: `${me.name} вышел — ход переходит дальше`, hitUid: '' };
+        }
+      }
+
+      room.updatedAt = now;
+      return room;
+    });
+    if (res.committed && res.snapshot.val() === null) {
+      await remove(roomRef);
+    }
+  } catch (_) {}
+}
+
+async function triggerOnlineRematch() {
+  if (!activeRoomCode) return;
+  const roomRef = ref(db, `rooms/${activeRoomCode}`);
+  await runTransaction(roomRef, (room) => {
+    if (!room || room.phase !== 'gameover' || room.hostUid !== currentUser.uid) return;
+    const players = getOrderedRoomPlayers(room);
+    if (players.length < RULES.MIN_PLAYERS) {
+      room.phase = 'lobby';
+      return room;
+    }
+    room.phase = 'picking';
+    room.roulette = null;
+    room.game = null;
+    players.forEach((p) => {
+      room.players[p.uid].hearts = RULES.START_HEARTS;
+      room.players[p.uid].eliminated = false;
+      room.players[p.uid].chosenLetter = '';
+      room.players[p.uid].wordsScored = 0;
+    });
+    room.updatedAt = serverNow();
+    return room;
+  });
+}
+
+// --- ОБЩИЕ СОБЫТИЯ UI ---
+els.btnLeaveRoomLobby.addEventListener('click', leaveOnlineRoom);
+
+els.btnPickingBack.addEventListener('click', () => {
+  if (appMode === 'local') LocalEngine.abortToLobby();
+  else leaveOnlineRoom();
+});
+
+els.btnExitGame.addEventListener('click', () => {
+  clearInterval(rouletteIntervalId);
+  if (appMode === 'local') LocalEngine.abortToLobby();
+  else leaveOnlineRoom();
+});
+
+els.btnReadyGo.addEventListener('click', () => {
+  LocalEngine.confirmTurnStart();
+  els.wordInput.focus();
+});
+
+els.wordForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (appMode === 'local') {
+    const res = LocalEngine.submitSuffix(els.wordInput.value);
     if (!res.ok && !res.burnMistake && res.reason) {
       setFeedback(res.reason, 'info');
       triggerShake();
       els.wordInput.focus();
     }
-  });
+  } else {
+    submitOnlineSuffix(els.wordInput.value);
+  }
+});
 
-  els.btnRematch.addEventListener('click', () => {
-    setFeedback('', '');
-    Engine.rematch();
-  });
+els.btnRematch.addEventListener('click', () => {
+  setFeedback('', '');
+  if (appMode === 'local') LocalEngine.rematch();
+  else triggerOnlineRematch();
+});
 
-  els.btnToLobby.addEventListener('click', () => {
-    Engine.abortToLobby();
-  });
+els.btnToLobby.addEventListener('click', () => {
+  if (appMode === 'local') LocalEngine.abortToLobby();
+  else leaveOnlineRoom();
+});
 
-  els.dictFileInput.addEventListener('change', (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const count = Dict.loadFromText(reader.result, file.name);
-      els.dictStatus.textContent = `Словарь: ${count.toLocaleString('ru-RU')} слов (${file.name})`;
-      els.dictStatus.classList.add('ok');
-      els.btnStartGame.disabled = count < 20;
-    };
-    reader.readAsText(file, 'utf-8');
-  });
-
-  renderLobbyPlayers();
-  buildLetterGrid();
-
-  Dict.loadFromUrl('data/words.txt').then((res) => {
-    els.dictStatus.textContent = res.isFallback
-      ? `Словарь: ${res.count} слов (стартовый режим)`
-      : `Словарь: ${res.count.toLocaleString('ru-RU')} слов (${res.source})`;
+els.dictFileInput.addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const count = Dict.loadFromText(reader.result, file.name);
+    els.dictStatus.textContent = `Словарь: ${count.toLocaleString('ru-RU')} слов (${file.name})`;
     els.dictStatus.classList.add('ok');
-    els.btnStartGame.disabled = false;
-  });
-})();
+    dictReady = count >= 20;
+    updateStartButtons();
+  };
+  reader.readAsText(file, 'utf-8');
+});
 
+// --- СТАРТ ПРИЛОЖЕНИЯ ---
+renderLocalLobbyPlayers();
+buildLetterGrid();
+initFirebase();
+
+Dict.loadFromUrl('data/words.txt').then((res) => {
+  els.dictStatus.textContent = res.isFallback
+    ? `Словарь: ${res.count.toLocaleString('ru-RU')} слов (стартовый)`
+    : `Словарь: ${res.count.toLocaleString('ru-RU')} слов (${res.source})`;
+  els.dictStatus.classList.add('ok');
+  dictReady = true;
+  updateStartButtons();
+});
   </script>
 </body>
 </html>
