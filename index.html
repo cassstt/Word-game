@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Слова Онлайн (Firebase + 1 телефон) -->
+<!-- Слова Онлайн v3 (исправлен вход в комнату и транзакции Firebase) -->
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -1984,6 +1984,7 @@ let onlineRouletteStartKey = '';
 let lastOnlineTurnKey = '';
 let lastOnlineFeedbackId = 0;
 let isSubmittingOnline = false;
+let isLeavingRoom = false;
 let pendingInviteRoomCode = readInviteCodeFromUrl();
 
 function serverNow() {
@@ -2687,47 +2688,71 @@ async function joinOnlineRoom(rawCode) {
 
   try {
     const roomRef = ref(db, `rooms/${code}`);
-    const result = await runTransaction(roomRef, (room) => {
-      if (!room) return; // Комнаты нет (abort)
-
-      room.players = room.players || {};
-      room.order = Array.isArray(room.order) ? room.order : Object.keys(room.players);
-
-      // Если игрок уже в этой комнате — просто восстанавливаем подключение
-      if (room.players[currentUser.uid]) {
-        room.players[currentUser.uid].connected = true;
-        room.players[currentUser.uid].name = currentProfile.name;
-        room.updatedAt = serverNow();
-        return room;
-      }
-
-      if (room.phase !== 'lobby') return; // Игра уже идёт
-      if (room.order.length >= RULES.MAX_PLAYERS) return; // Мест нет
-
-      room.players[currentUser.uid] = {
-        uid: currentUser.uid,
-        name: currentProfile.name,
-        tag: currentProfile.tag,
-        connected: true,
-        hearts: RULES.START_HEARTS,
-        eliminated: false,
-        chosenLetter: '',
-        wordsScored: 0,
-        joinedAt: serverNow()
-      };
-      if (!room.order.includes(currentUser.uid)) room.order.push(currentUser.uid);
-      room.updatedAt = serverNow();
-      return room;
-    });
-
-    if (!result.committed) {
-      const snap = await get(roomRef);
-      if (!snap.exists()) showOnlineError(`Комната «${code}» не найдена.`);
-      else if (snap.val().phase !== 'lobby') showOnlineError('В этой комнате игра уже началась.');
-      else showOnlineError('В комнате уже максимум 6 игроков.');
+    const snap = await get(roomRef);
+    if (!snap.exists()) {
+      showOnlineError(`Комната «${code}» не найдена. Проверьте код.`);
       return;
     }
 
+    const room = snap.val();
+    const existingPlayers = room.players || {};
+
+    // Если игрок уже есть в комнате — просто восстанавливаем подключение
+    if (existingPlayers[currentUser.uid]) {
+      await update(ref(db, `rooms/${code}/players/${currentUser.uid}`), {
+        connected: true,
+        name: currentProfile.name,
+        tag: currentProfile.tag
+      });
+      attachToRoom(code);
+      return;
+    }
+
+    if (room.phase !== 'lobby') {
+      showOnlineError('В этой комнате игра уже началась.');
+      return;
+    }
+
+    if (Object.keys(existingPlayers).length >= RULES.MAX_PLAYERS) {
+      showOnlineError('В комнате уже максимум 6 игроков.');
+      return;
+    }
+
+    const now = serverNow();
+    const myPlayerRef = ref(db, `rooms/${code}/players/${currentUser.uid}`);
+    await set(myPlayerRef, {
+      uid: currentUser.uid,
+      name: currentProfile.name,
+      tag: currentProfile.tag,
+      connected: true,
+      hearts: RULES.START_HEARTS,
+      eliminated: false,
+      chosenLetter: '',
+      wordsScored: 0,
+      joinedAt: now
+    });
+
+    // Повторная проверка на случай одновременного входа 7-го игрока или старта игры в ту же секунду
+    const verifySnap = await get(roomRef);
+    if (!verifySnap.exists()) {
+      showOnlineError(`Комната «${code}» была закрыта.`);
+      return;
+    }
+    const updatedRoom = verifySnap.val();
+    const ordered = getOrderedRoomPlayers(updatedRoom);
+    const myIndex = ordered.findIndex((p) => p.uid === currentUser.uid);
+
+    if (updatedRoom.phase !== 'lobby' || myIndex === -1 || myIndex >= RULES.MAX_PLAYERS) {
+      await remove(myPlayerRef);
+      showOnlineError(
+        updatedRoom.phase !== 'lobby'
+          ? 'В этой комнате игра уже началась.'
+          : 'В комнате уже максимум 6 игроков.'
+      );
+      return;
+    }
+
+    await update(roomRef, { updatedAt: now });
     attachToRoom(code);
   } catch (err) {
     showOnlineError('Ошибка входа в комнату: ' + (err.message || err));
@@ -2780,6 +2805,7 @@ function attachToRoom(code) {
   });
 
   roomUnsub = onValue(ref(db, `rooms/${code}`), (snap) => {
+    if (isLeavingRoom) return;
     if (!snap.exists()) {
       detachRoomListeners();
       localStorage.removeItem('word_chain_last_room');
@@ -2802,18 +2828,15 @@ function attachToRoom(code) {
 }
 
 function getOrderedRoomPlayers(room) {
-  const map = room.players || {};
-  const order = Array.isArray(room.order)
-    ? room.order
-    : (room.order && typeof room.order === 'object' ? Object.values(room.order) : Object.keys(map));
-  const result = [];
-  order.forEach((uid) => {
-    if (map[uid]) result.push(map[uid]);
-  });
-  Object.keys(map).forEach((uid) => {
-    if (!order.includes(uid)) result.push(map[uid]);
-  });
-  return result;
+  const map = (room && room.players) || {};
+  return Object.keys(map)
+    .map((uid) => ({ ...map[uid], uid: (map[uid] && map[uid].uid) || uid }))
+    .sort((a, b) => {
+      const ta = Number(a.joinedAt || 0);
+      const tb = Number(b.joinedAt || 0);
+      if (ta !== tb) return ta - tb;
+      return String(a.uid).localeCompare(String(b.uid));
+    });
 }
 
 function findNextAliveUid(room, fromUid) {
@@ -2982,7 +3005,8 @@ els.btnStartOnline.addEventListener('click', async () => {
   if (!activeRoomCode || !activeRoomData) return;
   const roomRef = ref(db, `rooms/${activeRoomCode}`);
   await runTransaction(roomRef, (room) => {
-    if (!room || room.phase !== 'lobby' || room.hostUid !== currentUser.uid) return;
+    if (room === null) return null;
+    if (room.phase !== 'lobby' || room.hostUid !== currentUser.uid) return;
     const players = getOrderedRoomPlayers(room);
     if (players.length < RULES.MIN_PLAYERS) return;
     room.phase = 'picking';
@@ -3043,7 +3067,8 @@ async function triggerOnlineRoulette() {
   if (!activeRoomCode) return;
   const roomRef = ref(db, `rooms/${activeRoomCode}`);
   await runTransaction(roomRef, (room) => {
-    if (!room || room.phase !== 'picking') return;
+    if (room === null) return null;
+    if (room.phase !== 'picking') return;
     const activePickers = getOrderedRoomPlayers(room).filter((p) => !p.eliminated);
     if (activePickers.length < RULES.MIN_PLAYERS) return;
     if (!activePickers.every((p) => Boolean(p.chosenLetter))) return;
@@ -3070,7 +3095,8 @@ async function triggerOnlineMatchBegin() {
   if (!activeRoomCode) return;
   const roomRef = ref(db, `rooms/${activeRoomCode}`);
   await runTransaction(roomRef, (room) => {
-    if (!room || room.phase !== 'roulette' || !room.roulette) return;
+    if (room === null) return null;
+    if (room.phase !== 'roulette' || !room.roulette) return;
     const now = serverNow();
     const durationSec = RULES.calcTurnDuration(0);
 
@@ -3242,7 +3268,8 @@ async function submitOnlineSuffix(rawSuffix) {
   try {
     const roomRef = ref(db, `rooms/${activeRoomCode}`);
     await runTransaction(roomRef, (room) => {
-      if (!room || room.phase !== 'playing' || !room.game) return;
+      if (room === null) return null;
+      if (room.phase !== 'playing' || !room.game) return;
       if (Number(room.game.turnNumber) !== expectedTurn) return;
       if (room.game.activeUid !== currentUser.uid) return;
 
@@ -3373,7 +3400,8 @@ async function handleOnlineTimeout(expectedTurn) {
   if (!activeRoomCode) return;
   const roomRef = ref(db, `rooms/${activeRoomCode}`);
   await runTransaction(roomRef, (room) => {
-    if (!room || room.phase !== 'playing' || !room.game) return;
+    if (room === null) return null;
+    if (room.phase !== 'playing' || !room.game) return;
     if (Number(room.game.turnNumber) !== expectedTurn) return;
     const now = serverNow();
     if (now < Number(room.game.turnDeadlineAt || 0) - 250) return;
@@ -3387,76 +3415,81 @@ async function handleOnlineTimeout(expectedTurn) {
 
 async function leaveOnlineRoom() {
   const code = activeRoomCode;
-  detachRoomListeners();
+  isLeavingRoom = true;
   localStorage.removeItem('word_chain_last_room');
-  showScreen('menu');
-
-  if (!code || !currentUser || !fbReady) return;
-  const roomRef = ref(db, `rooms/${code}`);
 
   try {
-    const res = await runTransaction(roomRef, (room) => {
-      if (!room || !room.players || !room.players[currentUser.uid]) return;
-      const now = serverNow();
+    if (code && currentUser && fbReady) {
+      const roomRef = ref(db, `rooms/${code}`);
+      const res = await runTransaction(roomRef, (room) => {
+        if (room === null) return null;
+        if (!room.players || !room.players[currentUser.uid]) return;
+        const now = serverNow();
 
-      if (room.phase === 'lobby' || room.phase === 'gameover') {
-        delete room.players[currentUser.uid];
-        room.order = (Array.isArray(room.order) ? room.order : Object.keys(room.players))
-          .filter((uid) => uid !== currentUser.uid && room.players[uid]);
-        if (room.order.length === 0) return null; // Удаляем пустую комнату
-        if (room.hostUid === currentUser.uid) room.hostUid = room.order[0];
+        if (room.phase === 'lobby' || room.phase === 'gameover') {
+          delete room.players[currentUser.uid];
+          const remainingAll = getOrderedRoomPlayers(room);
+          if (remainingAll.length === 0) return null; // Удаляем пустую комнату
+          if (room.hostUid === currentUser.uid) room.hostUid = remainingAll[0].uid;
+          room.updatedAt = now;
+          return room;
+        }
+
+        // Выход во время активной игры или выбора букв
+        const me = room.players[currentUser.uid];
+        me.connected = false;
+        me.hearts = 0;
+        me.eliminated = true;
+
+        const remaining = getOrderedRoomPlayers(room).filter((p) => !p.eliminated);
+        if (room.hostUid === currentUser.uid && remaining.length > 0) {
+          room.hostUid = remaining[0].uid;
+        }
+
+        if (room.phase === 'picking') {
+          if (remaining.length < RULES.MIN_PLAYERS) {
+            room.phase = 'lobby';
+          }
+        } else if (room.phase === 'playing' && room.game) {
+          const nextFbId = Number((room.game.lastFeedback && room.game.lastFeedback.id) || 0) + 1;
+          if (remaining.length <= 1) {
+            room.phase = 'gameover';
+            room.game.winnerUid = remaining[0] ? remaining[0].uid : '';
+            room.game.lastFeedback = { id: nextFbId, type: 'info', text: `${me.name} покинул игру`, hitUid: '' };
+          } else if (room.game.activeUid === currentUser.uid) {
+            const nextUid = findNextAliveUid(room, currentUser.uid);
+            const nextDuration = RULES.calcTurnDuration(Number(room.game.wordsCount || 0));
+            room.game.activeUid = nextUid;
+            room.game.mistakesUsed = 0;
+            room.game.turnNumber = Number(room.game.turnNumber || 1) + 1;
+            room.game.turnDurationSec = nextDuration;
+            room.game.turnStartedAt = now;
+            room.game.turnDeadlineAt = now + nextDuration * 1000;
+            room.game.lastFeedback = { id: nextFbId, type: 'info', text: `${me.name} вышел — ход переходит дальше`, hitUid: '' };
+          }
+        }
+
         room.updatedAt = now;
         return room;
+      });
+      if (res.committed && res.snapshot.val() === null) {
+        await remove(roomRef);
       }
-
-      // Выход во время активной игры или выбора букв
-      const me = room.players[currentUser.uid];
-      me.connected = false;
-      me.hearts = 0;
-      me.eliminated = true;
-
-      const remaining = getOrderedRoomPlayers(room).filter((p) => !p.eliminated);
-      if (room.hostUid === currentUser.uid && remaining.length > 0) {
-        room.hostUid = remaining[0].uid;
-      }
-
-      if (room.phase === 'picking') {
-        if (remaining.length < RULES.MIN_PLAYERS) {
-          room.phase = 'lobby';
-        }
-      } else if (room.phase === 'playing' && room.game) {
-        const nextFbId = Number((room.game.lastFeedback && room.game.lastFeedback.id) || 0) + 1;
-        if (remaining.length <= 1) {
-          room.phase = 'gameover';
-          room.game.winnerUid = remaining[0] ? remaining[0].uid : '';
-          room.game.lastFeedback = { id: nextFbId, type: 'info', text: `${me.name} покинул игру`, hitUid: '' };
-        } else if (room.game.activeUid === currentUser.uid) {
-          const nextUid = findNextAliveUid(room, currentUser.uid);
-          const nextDuration = RULES.calcTurnDuration(Number(room.game.wordsCount || 0));
-          room.game.activeUid = nextUid;
-          room.game.mistakesUsed = 0;
-          room.game.turnNumber = Number(room.game.turnNumber || 1) + 1;
-          room.game.turnDurationSec = nextDuration;
-          room.game.turnStartedAt = now;
-          room.game.turnDeadlineAt = now + nextDuration * 1000;
-          room.game.lastFeedback = { id: nextFbId, type: 'info', text: `${me.name} вышел — ход переходит дальше`, hitUid: '' };
-        }
-      }
-
-      room.updatedAt = now;
-      return room;
-    });
-    if (res.committed && res.snapshot.val() === null) {
-      await remove(roomRef);
     }
-  } catch (_) {}
+  } catch (_) {
+  } finally {
+    detachRoomListeners();
+    isLeavingRoom = false;
+    showScreen('menu');
+  }
 }
 
 async function triggerOnlineRematch() {
   if (!activeRoomCode) return;
   const roomRef = ref(db, `rooms/${activeRoomCode}`);
   await runTransaction(roomRef, (room) => {
-    if (!room || room.phase !== 'gameover' || room.hostUid !== currentUser.uid) return;
+    if (room === null) return null;
+    if (room.phase !== 'gameover' || room.hostUid !== currentUser.uid) return;
     const players = getOrderedRoomPlayers(room);
     if (players.length < RULES.MIN_PLAYERS) {
       room.phase = 'lobby';
