@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Слова Онлайн v3 (исправлен вход в комнату и транзакции Firebase) -->
+<!-- Слова Онлайн v4 (конфиг Firebase встроен внутрь + исправлен вход в комнату) -->
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -1051,7 +1051,7 @@ h1, h2, h3, p {
       <header class="lobby-header">
         <div class="logo-badge">А→Я</div>
         <h1>Слова Онлайн</h1>
-        <p class="subtitle">Комнаты на 2–6 игроков с разных телефонов</p>
+        <p class="subtitle">Комнаты на 2–6 игроков · v4</p>
       </header>
 
       <!-- Панель профиля (показывается, когда выполнен вход в Firebase) -->
@@ -1323,7 +1323,18 @@ h1, h2, h3, p {
   </div>
 
   <!-- Файл настроек Firebase (создаётся один раз рядом с index.html) -->
-  <script src="firebase-config.js"></script>
+  <script>
+    window.DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBrLLzEtz0rMAC22qtfoaaOGeJW5G3cJEQ",
+      authDomain: "word-game-987dc.firebaseapp.com",
+      databaseURL: "https://word-game-987dc-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "word-game-987dc",
+      storageBucket: "word-game-987dc.firebasestorage.app",
+      messagingSenderId: "132831120523",
+      appId: "1:132831120523:web:5e58266cf6d6eeaa45588e"
+    };
+  </script>
+  <script src="firebase-config.js?v=4"></script>
 
   <!-- СЛОВАРЬ (общий для онлайн и локальной игры) -->
   <script>
@@ -2444,7 +2455,7 @@ function translateAuthError(err) {
 }
 
 function initFirebase() {
-  const cfg = window.FIREBASE_CONFIG;
+  const cfg = (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && !String(window.FIREBASE_CONFIG.apiKey).startsWith('ВСТАВЬТЕ_')) ? window.FIREBASE_CONFIG : window.DEFAULT_FIREBASE_CONFIG;
   const errText = validateFirebaseConfig(cfg);
   if (errText) {
     els.firebaseWarning.textContent = errText;
