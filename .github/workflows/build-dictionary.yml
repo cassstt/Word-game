@@ -1,0 +1,39 @@
+name: Сборка полного словаря (500 000+ слов)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-dict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Скачать репозиторий
+        uses: actions/checkout@v4
+
+      - name: Настроить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Установить OpenCorpora (pymorphy3)
+        run: pip install --upgrade pip pymorphy3 pymorphy3-dicts-ru
+
+      - name: Собрать data/words.txt (500 000+ слов)
+        run: python tools/build_dict.py
+
+      - name: Сохранить data/words.txt в репозиторий
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/words.txt
+          if git diff --cached --quiet; then
+            echo "Словарь не изменился"
+          else
+            git commit -m "Обновлён расширенный словарь data/words.txt (500k+)"
+            git push
+          fi
+          
