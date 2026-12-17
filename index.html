@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Слова Онлайн v6 (полный словарь ~1.5 млн слов, UTF-8/CP1251, быстрая индексация, 3 буквы с 50 слов) -->
+<!-- Слова Онлайн v7 (мега-словарь 3.5-4 млн слов по буквам + старинные и новые + 3 буквы с 50 слов + Firebase) -->
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -1063,7 +1063,7 @@ h1, h2, h3, p {
       <header class="lobby-header">
         <div class="logo-badge">А→Я</div>
         <h1>Слова Онлайн</h1>
-        <p class="subtitle">Комнаты на 2–6 игроков · v6</p>
+        <p class="subtitle">Комнаты на 2–6 игроков · v7</p>
       </header>
 
       <!-- Панель профиля (показывается, когда выполнен вход в Firebase) -->
@@ -1391,10 +1391,18 @@ window.WordGame.Dictionary = (function () {
 яблоко яблоня ягода ягуар яд ядро язык яйцо як якорь яма январь янтарь япония яр яркий ярмарка ярославль ясень ясновидение ясный ястреб яхта ящерица ящик
 `;
 
+  const SHARD_MANIFEST_URL = 'data/dict/manifest.json';
+  const SHARD_DIR_URL = 'data/dict/';
   const FULL_REMOTE_DICT_URL = 'https://raw.githubusercontent.com/danakt/russian-words/master/russian.txt';
   const SAMPLE_LIMIT_1 = 400;
   const SAMPLE_LIMIT_2 = 200;
   const SAMPLE_LIMIT_3 = 120;
+  const MAX_CACHED_SHARDS = 6;
+
+  let dictMode = 'monolithic'; // 'sharded' | 'monolithic'
+  let manifest = null;
+  let letterCache = new Map(); // ch -> Set(words)
+  let letterInFlight = new Map(); // ch -> Promise<boolean>
 
   let wordSet = new Set();
   let byFirst = new Map(); // ch -> { count, sample: [] }
@@ -1457,6 +1465,94 @@ window.WordGame.Dictionary = (function () {
     return pair;
   }
 
+  function countUsedWithPrefix(prefix, minLen, usedWords) {
+    if (!usedWords || usedWords.size === 0) return 0;
+    let cnt = 0;
+    usedWords.forEach((w) => {
+      if (w.length >= minLen && w.startsWith(prefix)) cnt++;
+    });
+    return cnt;
+  }
+
+  // --- ПОБУКВЕННЫЙ (SHARDED) РЕЖИМ ДЛЯ МЕГА-СЛОВАРЯ 3.5-4 МЛН СЛОВ ---
+  function isSharded() {
+    return dictMode === 'sharded' && Boolean(manifest);
+  }
+
+  function isLetterLoaded(ch) {
+    if (dictMode !== 'sharded') return true;
+    const c = normalize(ch)[0];
+    if (!c || !manifest || !manifest.files || !manifest.files[c]) return true;
+    return letterCache.has(c);
+  }
+
+  function parseShardIntoSet(rawText) {
+    const s = new Set();
+    const text = String(rawText || '');
+    const len = text.length;
+    let pos = 0;
+    while (pos < len) {
+      let nl = text.indexOf('\n', pos);
+      if (nl === -1) nl = len;
+      const w = normalize(text.slice(pos, nl));
+      if (w.length >= MIN_WORD_LENGTH) s.add(w);
+      pos = nl + 1;
+    }
+    return s;
+  }
+
+  async function ensureLetterLoaded(ch) {
+    if (dictMode !== 'sharded' || !manifest) return true;
+    const c = normalize(ch)[0];
+    if (!c || !manifest.files || !manifest.files[c]) return true;
+
+    if (letterCache.has(c)) {
+      const existing = letterCache.get(c);
+      letterCache.delete(c);
+      letterCache.set(c, existing);
+      return true;
+    }
+
+    if (letterInFlight.has(c)) {
+      return letterInFlight.get(c);
+    }
+
+    const shardFile = manifest.files[c];
+    const ver = manifest.buildDate || '7';
+    const url = `${SHARD_DIR_URL}${shardFile}?v=${encodeURIComponent(ver)}`;
+
+    const promise = (async () => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const resp = await fetch(url, { cache: 'default' });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const text = await resp.text();
+          const shardSet = parseShardIntoSet(text);
+          while (letterCache.size >= MAX_CACHED_SHARDS) {
+            const oldestKey = letterCache.keys().next().value;
+            letterCache.delete(oldestKey);
+          }
+          letterCache.set(c, shardSet);
+          return true;
+        } catch (_) {
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 250));
+        }
+      }
+      return false;
+    })().finally(() => {
+      letterInFlight.delete(c);
+    });
+
+    letterInFlight.set(c, promise);
+    return promise;
+  }
+
+  function prefetchLetter(ch) {
+    if (dictMode !== 'sharded' || !ch) return;
+    ensureLetterLoaded(ch).catch(() => {});
+  }
+
+  // --- МОНОЛИТНЫЙ РЕЖИМ (запасной / Свой .txt) ---
   function indexWord(w, nextSet, nextByFirst, nextByTwo, nextByThree) {
     if (w.length < MIN_WORD_LENGTH || !isRussianWord(w)) return;
     if (nextSet.has(w)) return;
@@ -1539,6 +1635,9 @@ window.WordGame.Dictionary = (function () {
       pos = nl + 1;
     }
 
+    dictMode = 'monolithic';
+    manifest = null;
+    letterCache.clear();
     wordSet = nextSet;
     byFirst = nextByFirst;
     byTwo = nextByTwo;
@@ -1556,7 +1655,6 @@ window.WordGame.Dictionary = (function () {
     const text = String(rawText || '');
     const len = text.length;
     let pos = 0;
-    let linesDone = 0;
     const CHUNK_LINES = 120000;
 
     while (pos < len) {
@@ -1568,13 +1666,15 @@ window.WordGame.Dictionary = (function () {
         pos = nl + 1;
         chunkCount++;
       }
-      linesDone += chunkCount;
       if (typeof onProgress === 'function' && pos < len) {
         onProgress(`Индексация: ${nextSet.size.toLocaleString('ru-RU')} слов...`);
         await new Promise((r) => setTimeout(r, 0));
       }
     }
 
+    dictMode = 'monolithic';
+    manifest = null;
+    letterCache.clear();
     wordSet = nextSet;
     byFirst = nextByFirst;
     byTwo = nextByTwo;
@@ -1591,49 +1691,78 @@ window.WordGame.Dictionary = (function () {
   }
 
   async function loadFromUrl(url, onProgress) {
+    // 1. Сначала пробуем мега-словарь по буквам (data/dict/manifest.json)
+    try {
+      if (typeof onProgress === 'function') onProgress('Подключение мега-словаря...');
+      const mResp = await fetch(`${SHARD_MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-cache' });
+      if (mResp.ok) {
+        const mData = await mResp.json();
+        if (mData && Number(mData.totalWords) >= 100000 && mData.files && mData.c1) {
+          dictMode = 'sharded';
+          manifest = mData;
+          wordSet = new Set();
+          byFirst = new Map();
+          byTwo = new Map();
+          byThree = new Map();
+          letterCache.clear();
+          loadedSource = 'мега-словарь';
+          return {
+            count: Number(mData.totalWords),
+            source: loadedSource,
+            isFallback: false,
+            isSharded: true
+          };
+        }
+      }
+    } catch (_) {}
+
+    // 2. Если мега-словарь ещё не собран — проверяем data/words.txt
     let localText = '';
     try {
       if (typeof onProgress === 'function') onProgress('Проверка data/words.txt...');
-      const bustUrl = url + (url.indexOf('?') === -1 ? '?' : '&') + 'v=6';
+      const bustUrl = url + (url.indexOf('?') === -1 ? '?' : '&') + 'v=7';
       localText = await fetchAndDecode(bustUrl);
-      // Если в data/words.txt уже залит большой словарь (от ~300 000 строк), грузим его
       const approxLines = (localText.match(/\n/g) || []).length;
       if (approxLines >= 300000) {
         if (typeof onProgress === 'function') onProgress('Индексация data/words.txt...');
         const count = await loadFromTextAsync(localText, 'words.txt', onProgress);
         if (count >= 300000) {
-          return { count, source: loadedSource, isFallback: false };
+          return { count, source: loadedSource, isFallback: false, isSharded: false };
         }
       }
     } catch (_) {
       localText = '';
     }
 
-    // Если в data/words.txt пусто или лежит старый словарь < 300k — подгружаем полный словарь (~1.5 млн слов)
+    // 3. Запасной полный словарь (~1.5 млн слов) напрямую с GitHub
     try {
       if (typeof onProgress === 'function') onProgress('Загрузка полного словаря (~1.5 млн слов)...');
       const remoteText = await fetchAndDecode(FULL_REMOTE_DICT_URL);
       const count = await loadFromTextAsync(remoteText, 'полный русский', onProgress);
       if (count >= 100000) {
-        return { count, source: loadedSource, isFallback: false };
+        return { count, source: loadedSource, isFallback: false, isSharded: false };
       }
     } catch (_) {}
 
-    // Если внешний словарь недоступен, используем локальный data/words.txt (даже если там 150k)
     if (localText) {
       const count = await loadFromTextAsync(localText, 'words.txt', onProgress);
       if (count >= 50) {
-        return { count, source: loadedSource, isFallback: false };
+        return { count, source: loadedSource, isFallback: false, isSharded: false };
       }
     }
 
     const count = loadFromText(FALLBACK_WORDS_RAW, 'встроенный стартовый');
-    return { count, source: loadedSource, isFallback: true };
+    return { count, source: loadedSource, isFallback: true, isSharded: false };
   }
 
   function has(word) {
     const clean = normalize(word);
-    return clean.length >= MIN_WORD_LENGTH && wordSet.has(clean);
+    if (clean.length < MIN_WORD_LENGTH) return false;
+    if (dictMode === 'sharded') {
+      const shard = letterCache.get(clean[0]);
+      return Boolean(shard && shard.has(clean));
+    }
+    return wordSet.has(clean);
   }
 
   function bucketHasUnused(bucket, prefix, minLen, usedWords) {
@@ -1643,15 +1772,31 @@ window.WordGame.Dictionary = (function () {
       if (w.length >= minLen && !usedWords.has(w)) return true;
     }
     if (bucket.count > bucket.sample.length) {
-      for (const w of wordSet) {
-        if (w.length >= minLen && w.startsWith(prefix) && !usedWords.has(w)) return true;
-      }
+      return bucket.count > countUsedWithPrefix(prefix, minLen, usedWords);
     }
     return false;
   }
 
   function hasUnusedForPrefix(prefix, usedWords) {
     const p = normalize(prefix);
+    if (dictMode === 'sharded' && manifest) {
+      if (p.length === 1) {
+        const total = (manifest.c1 && manifest.c1[p]) || 0;
+        return total > countUsedWithPrefix(p, MIN_WORD_LENGTH, usedWords);
+      }
+      if (p.length === 2) {
+        const inner = manifest.c2 && manifest.c2[p[0]];
+        const total = (inner && inner[p]) || 0;
+        return total > countUsedWithPrefix(p, 3, usedWords);
+      }
+      if (p.length === 3) {
+        const inner = manifest.c3 && manifest.c3[p.slice(0, 2)];
+        const total = (inner && inner[p]) || 0;
+        return total > countUsedWithPrefix(p, 4, usedWords);
+      }
+      return false;
+    }
+
     if (p.length === 1) {
       return bucketHasUnused(byFirst.get(p), p, MIN_WORD_LENGTH, usedWords);
     }
@@ -1670,6 +1815,26 @@ window.WordGame.Dictionary = (function () {
     const candidates = PLAYABLE_LETTERS.filter((l) => hasUnusedForPrefix(l, usedWords));
     if (candidates.length === 0) return null;
     return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+
+  function pickTripleFromShardedMap(innerObj, usedWords, thresholds) {
+    if (!innerObj) return null;
+    const keys = Object.keys(innerObj);
+    for (let t = 0; t < thresholds.length; t++) {
+      const minCount = thresholds[t];
+      const validTriples = [];
+      for (let i = 0; i < keys.length; i++) {
+        const triple = keys[i];
+        const total = innerObj[triple];
+        if (total >= minCount && total > countUsedWithPrefix(triple, 4, usedWords)) {
+          validTriples.push({ triple, poolSize: total, thresholdUsed: minCount });
+        }
+      }
+      if (validTriples.length > 0) {
+        return validTriples[Math.floor(Math.random() * validTriples.length)];
+      }
+    }
+    return null;
   }
 
   function pickTripleFromInner(innerMap, usedWords, thresholds) {
@@ -1691,88 +1856,167 @@ window.WordGame.Dictionary = (function () {
 
   function pickNextPrefix(lastWord, usedWords, totalAcceptedWords) {
     const baseLetter = getNextLetter(lastWord);
+    const sharded = dictMode === 'sharded' && Boolean(manifest);
 
     // Режим 3 букв (с 50 слов): 2 последние буквы прошлого слова + 1 случайная
     if (totalAcceptedWords >= 50) {
       const tripleThresholds = [200, 100, 50, 20, 5, 1];
       const base2 = getLastTwoLetters(lastWord);
 
-      if (base2 && byThree.has(base2)) {
-        const chosen = pickTripleFromInner(byThree.get(base2), usedWords, tripleThresholds);
-        if (chosen) {
-          return {
-            prefix: chosen.triple,
-            mode: 'triple',
-            baseLetter,
-            sourceBase: base2,
-            poolSize: chosen.poolSize,
-            thresholdUsed: chosen.thresholdUsed
-          };
-        }
-      }
-
-      // Запасной вариант для невозможных окончаний: 3 буквы с последней допустимой буквы прошлого слова
-      for (let t = 0; t < tripleThresholds.length; t++) {
-        const minCount = tripleThresholds[t];
-        const fallbackTriples = [];
-        byThree.forEach((innerMap, pairKey) => {
-          if (pairKey[0] !== baseLetter) return;
-          innerMap.forEach((bucket, triple) => {
-            if (bucket.count >= minCount && bucketHasUnused(bucket, triple, 4, usedWords)) {
-              fallbackTriples.push({ triple, poolSize: bucket.count, thresholdUsed: minCount });
-            }
-          });
-        });
-        if (fallbackTriples.length > 0) {
-          const chosen = fallbackTriples[Math.floor(Math.random() * fallbackTriples.length)];
-          return {
-            prefix: chosen.triple,
-            mode: 'triple',
-            baseLetter,
-            sourceBase: baseLetter,
-            poolSize: chosen.poolSize,
-            thresholdUsed: chosen.thresholdUsed
-          };
-        }
-      }
-    }
-
-    // Режим 2 букв (с 20 слов): последняя буква прошлого слова + 1 случайная
-    if (totalAcceptedWords >= 20) {
-      const inner = byTwo.get(baseLetter);
-      if (inner) {
-        const thresholds = [200, 50, 20, 3, 1];
-        for (let t = 0; t < thresholds.length; t++) {
-          const minCount = thresholds[t];
-          const validPairs = [];
-          inner.forEach((bucket, pair) => {
-            if (bucket.count >= minCount && bucketHasUnused(bucket, pair, 3, usedWords)) {
-              validPairs.push({ pair, poolSize: bucket.count });
-            }
-          });
-          if (validPairs.length > 0) {
-            const chosen = validPairs[Math.floor(Math.random() * validPairs.length)];
+      if (sharded) {
+        if (base2 && manifest.c3 && manifest.c3[base2]) {
+          const chosen = pickTripleFromShardedMap(manifest.c3[base2], usedWords, tripleThresholds);
+          if (chosen) {
             return {
-              prefix: chosen.pair,
-              mode: 'double',
+              prefix: chosen.triple,
+              mode: 'triple',
+              baseLetter,
+              sourceBase: base2,
+              poolSize: chosen.poolSize,
+              thresholdUsed: chosen.thresholdUsed
+            };
+          }
+        }
+
+        if (manifest.c3) {
+          const pairKeys = Object.keys(manifest.c3);
+          for (let t = 0; t < tripleThresholds.length; t++) {
+            const minCount = tripleThresholds[t];
+            const fallbackTriples = [];
+            for (let i = 0; i < pairKeys.length; i++) {
+              const pairKey = pairKeys[i];
+              if (pairKey[0] !== baseLetter) continue;
+              const innerObj = manifest.c3[pairKey];
+              const tKeys = Object.keys(innerObj);
+              for (let j = 0; j < tKeys.length; j++) {
+                const triple = tKeys[j];
+                const total = innerObj[triple];
+                if (total >= minCount && total > countUsedWithPrefix(triple, 4, usedWords)) {
+                  fallbackTriples.push({ triple, poolSize: total, thresholdUsed: minCount });
+                }
+              }
+            }
+            if (fallbackTriples.length > 0) {
+              const chosen = fallbackTriples[Math.floor(Math.random() * fallbackTriples.length)];
+              return {
+                prefix: chosen.triple,
+                mode: 'triple',
+                baseLetter,
+                sourceBase: baseLetter,
+                poolSize: chosen.poolSize,
+                thresholdUsed: chosen.thresholdUsed
+              };
+            }
+          }
+        }
+      } else {
+        if (base2 && byThree.has(base2)) {
+          const chosen = pickTripleFromInner(byThree.get(base2), usedWords, tripleThresholds);
+          if (chosen) {
+            return {
+              prefix: chosen.triple,
+              mode: 'triple',
+              baseLetter,
+              sourceBase: base2,
+              poolSize: chosen.poolSize,
+              thresholdUsed: chosen.thresholdUsed
+            };
+          }
+        }
+
+        for (let t = 0; t < tripleThresholds.length; t++) {
+          const minCount = tripleThresholds[t];
+          const fallbackTriples = [];
+          byThree.forEach((innerMap, pairKey) => {
+            if (pairKey[0] !== baseLetter) return;
+            innerMap.forEach((bucket, triple) => {
+              if (bucket.count >= minCount && bucketHasUnused(bucket, triple, 4, usedWords)) {
+                fallbackTriples.push({ triple, poolSize: bucket.count, thresholdUsed: minCount });
+              }
+            });
+          });
+          if (fallbackTriples.length > 0) {
+            const chosen = fallbackTriples[Math.floor(Math.random() * fallbackTriples.length)];
+            return {
+              prefix: chosen.triple,
+              mode: 'triple',
               baseLetter,
               sourceBase: baseLetter,
               poolSize: chosen.poolSize,
-              thresholdUsed: minCount
+              thresholdUsed: chosen.thresholdUsed
             };
           }
         }
       }
     }
 
+    // Режим 2 букв (с 20 слов): последняя буква прошлого слова + 1 случайная
+    if (totalAcceptedWords >= 20) {
+      const thresholds = [200, 50, 20, 3, 1];
+      if (sharded) {
+        const innerObj = manifest.c2 && manifest.c2[baseLetter];
+        if (innerObj) {
+          const pKeys = Object.keys(innerObj);
+          for (let t = 0; t < thresholds.length; t++) {
+            const minCount = thresholds[t];
+            const validPairs = [];
+            for (let i = 0; i < pKeys.length; i++) {
+              const pair = pKeys[i];
+              const total = innerObj[pair];
+              if (total >= minCount && total > countUsedWithPrefix(pair, 3, usedWords)) {
+                validPairs.push({ pair, poolSize: total });
+              }
+            }
+            if (validPairs.length > 0) {
+              const chosen = validPairs[Math.floor(Math.random() * validPairs.length)];
+              return {
+                prefix: chosen.pair,
+                mode: 'double',
+                baseLetter,
+                sourceBase: baseLetter,
+                poolSize: chosen.poolSize,
+                thresholdUsed: minCount
+              };
+            }
+          }
+        }
+      } else {
+        const inner = byTwo.get(baseLetter);
+        if (inner) {
+          for (let t = 0; t < thresholds.length; t++) {
+            const minCount = thresholds[t];
+            const validPairs = [];
+            inner.forEach((bucket, pair) => {
+              if (bucket.count >= minCount && bucketHasUnused(bucket, pair, 3, usedWords)) {
+                validPairs.push({ pair, poolSize: bucket.count });
+              }
+            });
+            if (validPairs.length > 0) {
+              const chosen = validPairs[Math.floor(Math.random() * validPairs.length)];
+              return {
+                prefix: chosen.pair,
+                mode: 'double',
+                baseLetter,
+                sourceBase: baseLetter,
+                poolSize: chosen.poolSize,
+                thresholdUsed: minCount
+              };
+            }
+          }
+        }
+      }
+    }
+
     if (hasUnusedForPrefix(baseLetter, usedWords)) {
-      const b1 = byFirst.get(baseLetter);
+      const poolSize = sharded
+        ? ((manifest.c1 && manifest.c1[baseLetter]) || 0)
+        : (byFirst.get(baseLetter) ? byFirst.get(baseLetter).count : 0);
       return {
         prefix: baseLetter,
         mode: 'single',
         baseLetter,
         sourceBase: baseLetter,
-        poolSize: b1 ? b1.count : 0,
+        poolSize,
         thresholdUsed: 0
       };
     }
@@ -1798,13 +2042,17 @@ window.WordGame.Dictionary = (function () {
     decodeBuffer,
     getNextLetter,
     getLastTwoLetters,
+    isSharded,
+    isLetterLoaded,
+    ensureLetterLoaded,
+    prefetchLetter,
     loadFromUrl,
     loadFromText,
     loadFromTextAsync,
     has,
     hasUnusedForPrefix,
     pickNextPrefix,
-    getSize: () => wordSet.size,
+    getSize: () => (dictMode === 'sharded' && manifest ? Number(manifest.totalWords || 0) : wordSet.size),
     getSource: () => loadedSource
   };
 })();
@@ -1930,6 +2178,7 @@ window.WordGame.LocalEngine = (function () {
 
       state.phase = 'roulette';
       state.currentPrefix = pickedLetter;
+      Dict.prefetchLetter(pickedLetter);
       state.prefixMode = 'single';
       state.activePlayerIndex = firstIdx;
 
@@ -1962,6 +2211,7 @@ window.WordGame.LocalEngine = (function () {
       state.currentPrefix = next.prefix;
       state.prefixMode = next.mode;
     }
+    Dict.prefetchLetter(state.currentPrefix[0]);
 
     if (state.options.confirmTurn) {
       stopTimer();
@@ -3184,6 +3434,7 @@ function handleOnlineRoomUpdate(room) {
     const key = `${r.startedAt}_${r.pickedLetter}_${r.firstUid}`;
     if (onlineRouletteStartKey !== key) {
       onlineRouletteStartKey = key;
+      Dict.prefetchLetter(r.pickedLetter);
       const firstPlayer = (room.players && room.players[r.firstUid]) || players[0];
       runRouletteAnimation(
         Array.isArray(r.chosenPool) ? r.chosenPool : [r.pickedLetter],
@@ -3471,6 +3722,7 @@ function renderOnlinePlaying(room, players) {
     els.wordInput.value = '';
   }
 
+  Dict.prefetchLetter(snap.currentPrefix[0]);
   renderSharedGame(snap, { isOnline: true, canType: isMyTurn });
 
   if (isNewTurn && isMyTurn) {
@@ -3559,11 +3811,20 @@ async function submitOnlineSuffix(rawSuffix) {
   }
 
   const expectedTurn = Number(g.turnNumber);
-  const dictHasWord = Dict.has(fullWord);
+  const firstCh = (g.currentPrefix || '')[0];
   isSubmittingOnline = true;
   els.btnSubmitWord.disabled = true;
 
   try {
+    if (Dict.isSharded() && !Dict.isLetterLoaded(firstCh)) {
+      setFeedback(`Загрузка буквы «${firstCh.toUpperCase()}»...`, 'info');
+    }
+    const shardLoaded = await Dict.ensureLetterLoaded(firstCh);
+    if (!shardLoaded) {
+      setFeedback('Ошибка загрузки буквы — нажмите отправить ещё раз', 'info');
+      return;
+    }
+    const dictHasWord = Dict.has(fullWord);
     const roomRef = ref(db, `rooms/${activeRoomCode}`);
     await runTransaction(roomRef, (room) => {
       if (room === null) return null;
@@ -3836,9 +4097,22 @@ els.btnReadyGo.addEventListener('click', () => {
   els.wordInput.focus();
 });
 
-els.wordForm.addEventListener('submit', (e) => {
+els.wordForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (appMode === 'local') {
+    const snap = LocalEngine.getSnapshot();
+    if (snap.phase !== 'playing' || snap.awaitingReady) return;
+    const firstCh = (snap.currentPrefix || '')[0];
+    if (Dict.isSharded() && !Dict.isLetterLoaded(firstCh)) {
+      setFeedback(`Загрузка буквы «${firstCh.toUpperCase()}»...`, 'info');
+      els.btnSubmitWord.disabled = true;
+      const ok = await Dict.ensureLetterLoaded(firstCh);
+      els.btnSubmitWord.disabled = false;
+      if (!ok) {
+        setFeedback('Не удалось загрузить букву — повторите отправку', 'info');
+        return;
+      }
+    }
     const res = LocalEngine.submitSuffix(els.wordInput.value);
     if (!res.ok && !res.burnMistake && res.reason) {
       setFeedback(res.reason, 'info');
