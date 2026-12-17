@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Слова Онлайн v4 (конфиг Firebase встроен внутрь + исправлен вход в комнату) -->
+<!-- Слова Онлайн v5 (словарь 500k+ + режим 3 букв с 50 слов + Firebase) -->
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -535,6 +535,12 @@ h1, h2, h3, p {
   color: #fcd34d;
 }
 
+.badge-triple {
+  background: rgba(236, 72, 153, 0.22);
+  border-color: rgba(236, 72, 153, 0.6);
+  color: #f9a8d4;
+}
+
 .badge-online {
   background: rgba(34, 197, 94, 0.16);
   border-color: rgba(34, 197, 94, 0.4);
@@ -812,6 +818,12 @@ h1, h2, h3, p {
   background: linear-gradient(135deg, #f59e0b, #ea580c);
 }
 
+.prefix-badge.triple {
+  background: linear-gradient(135deg, #ec4899, #dc2626);
+  font-size: 20px;
+  padding: 8px 11px;
+}
+
 .word-input {
   flex: 1;
   min-width: 0;
@@ -1051,7 +1063,7 @@ h1, h2, h3, p {
       <header class="lobby-header">
         <div class="logo-badge">А→Я</div>
         <h1>Слова Онлайн</h1>
-        <p class="subtitle">Комнаты на 2–6 игроков · v4</p>
+        <p class="subtitle">Комнаты на 2–6 игроков · v5</p>
       </header>
 
       <!-- Панель профиля (показывается, когда выполнен вход в Firebase) -->
@@ -1162,7 +1174,7 @@ h1, h2, h3, p {
         <span>❤️ 3 сердца</span>
         <span>✕ 5 ошибок/ход</span>
         <span>⏱ 15→7 сек</span>
-        <span>🔤 2 буквы после 20 слов</span>
+        <span>🔤 2б (20+) · 3б (50+)</span>
       </div>
     </section>
 
@@ -1382,6 +1394,7 @@ window.WordGame.Dictionary = (function () {
   let wordSet = new Set();
   let byFirst = new Map();
   let byTwo = new Map();
+  let byThree = new Map(); // twoLetterKey -> Map(threeLetterKey -> [words len >= 4])
   let loadedSource = '';
 
   function normalize(str) {
@@ -1406,43 +1419,106 @@ window.WordGame.Dictionary = (function () {
     return PLAYABLE_LETTERS[Math.floor(Math.random() * PLAYABLE_LETTERS.length)];
   }
 
+  function getLastTwoLetters(word) {
+    const clean = normalize(word);
+    let end = clean.length;
+    while (end > 0) {
+      const ch = clean[end - 1];
+      if (ch === '-' || FORBIDDEN_LETTERS.has(ch) || !/[а-я]/.test(ch)) {
+        end--;
+      } else {
+        break;
+      }
+    }
+    if (end < 2) return '';
+    const pair = clean.slice(end - 2, end);
+    if (pair.includes('-') || FORBIDDEN_LETTERS.has(pair[0]) || !/^[а-я]{2}$/.test(pair)) {
+      return '';
+    }
+    return pair;
+  }
+
+  function indexWord(w, nextSet, nextByFirst, nextByTwo, nextByThree) {
+    if (w.length < MIN_WORD_LENGTH || !isRussianWord(w)) return;
+    if (nextSet.has(w)) return;
+    nextSet.add(w);
+
+    const first = w[0];
+    let firstList = nextByFirst.get(first);
+    if (!firstList) {
+      firstList = [];
+      nextByFirst.set(first, firstList);
+    }
+    firstList.push(w);
+
+    if (w.length >= 3 && w[1] !== '-') {
+      const pair = w.slice(0, 2);
+      let inner2 = nextByTwo.get(first);
+      if (!inner2) {
+        inner2 = new Map();
+        nextByTwo.set(first, inner2);
+      }
+      let pairList = inner2.get(pair);
+      if (!pairList) {
+        pairList = [];
+        inner2.set(pair, pairList);
+      }
+      pairList.push(w);
+
+      if (w.length >= 4 && w[2] !== '-') {
+        const triple = w.slice(0, 3);
+        let inner3 = nextByThree.get(pair);
+        if (!inner3) {
+          inner3 = new Map();
+          nextByThree.set(pair, inner3);
+        }
+        let tripleList = inner3.get(triple);
+        if (!tripleList) {
+          tripleList = [];
+          inner3.set(triple, tripleList);
+        }
+        tripleList.push(w);
+      }
+    }
+  }
+
   function loadFromText(rawText, sourceName) {
     const nextSet = new Set();
     const nextByFirst = new Map();
     const nextByTwo = new Map();
+    const nextByThree = new Map();
 
-    const tokens = String(rawText || '').split(/[\s,;]+/);
-    for (let i = 0; i < tokens.length; i++) {
-      const w = normalize(tokens[i]);
-      if (w.length < MIN_WORD_LENGTH || !isRussianWord(w)) continue;
-      if (nextSet.has(w)) continue;
-      nextSet.add(w);
-
-      const first = w[0];
-      if (!nextByFirst.has(first)) nextByFirst.set(first, []);
-      nextByFirst.get(first).push(w);
-
-      if (w.length >= 3 && w[1] !== '-') {
-        const pair = w.slice(0, 2);
-        if (!nextByTwo.has(first)) nextByTwo.set(first, new Map());
-        const inner = nextByTwo.get(first);
-        if (!inner.has(pair)) inner.set(pair, []);
-        inner.get(pair).push(w);
+    const lines = String(rawText || '').split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      if (line.indexOf(' ') === -1 && line.indexOf('\t') === -1 && line.indexOf(',') === -1 && line.indexOf(';') === -1) {
+        indexWord(normalize(line), nextSet, nextByFirst, nextByTwo, nextByThree);
+      } else {
+        const tokens = line.split(/[\s,;]+/);
+        for (let j = 0; j < tokens.length; j++) {
+          if (!tokens[j]) continue;
+          indexWord(normalize(tokens[j]), nextSet, nextByFirst, nextByTwo, nextByThree);
+        }
       }
     }
 
     wordSet = nextSet;
     byFirst = nextByFirst;
     byTwo = nextByTwo;
+    byThree = nextByThree;
     loadedSource = sourceName || 'словарь';
     return wordSet.size;
   }
 
-  async function loadFromUrl(url) {
+  async function loadFromUrl(url, onProgress) {
     try {
+      if (typeof onProgress === 'function') onProgress('Загрузка words.txt...');
       const resp = await fetch(url, { cache: 'default' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const text = await resp.text();
+      if (typeof onProgress === 'function') onProgress('Индексация словаря...');
+      await new Promise((r) => setTimeout(r, 20));
       const count = loadFromText(text, 'words.txt');
       if (count < 50) throw new Error('Слишком маленький словарь');
       return { count, source: loadedSource, isFallback: false };
@@ -1468,6 +1544,11 @@ window.WordGame.Dictionary = (function () {
       const list = inner ? inner.get(p) || [] : [];
       return list.some((w) => w.length >= 3 && !usedWords.has(w));
     }
+    if (p.length === 3) {
+      const inner = byThree.get(p.slice(0, 2));
+      const list = inner ? inner.get(p) || [] : [];
+      return list.some((w) => w.length >= 4 && !usedWords.has(w));
+    }
     return false;
   }
 
@@ -1477,9 +1558,79 @@ window.WordGame.Dictionary = (function () {
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
 
+  function pickTripleFromInner(innerMap, usedWords, thresholds) {
+    if (!innerMap) return null;
+    for (let t = 0; t < thresholds.length; t++) {
+      const minCount = thresholds[t];
+      const validTriples = [];
+      innerMap.forEach((words, triple) => {
+        if (words.length >= minCount) {
+          const hasUnused = words.some((w) => !usedWords.has(w));
+          if (hasUnused) {
+            validTriples.push({ triple, poolSize: words.length, thresholdUsed: minCount });
+          }
+        }
+      });
+      if (validTriples.length > 0) {
+        return validTriples[Math.floor(Math.random() * validTriples.length)];
+      }
+    }
+    return null;
+  }
+
   function pickNextPrefix(lastWord, usedWords, totalAcceptedWords) {
     const baseLetter = getNextLetter(lastWord);
 
+    // Режим 3 букв (с 50 слов): 2 последние буквы прошлого слова + 1 случайная
+    if (totalAcceptedWords >= 50) {
+      const tripleThresholds = [200, 100, 50, 20, 5, 1];
+      const base2 = getLastTwoLetters(lastWord);
+
+      if (base2 && byThree.has(base2)) {
+        const chosen = pickTripleFromInner(byThree.get(base2), usedWords, tripleThresholds);
+        if (chosen) {
+          return {
+            prefix: chosen.triple,
+            mode: 'triple',
+            baseLetter,
+            sourceBase: base2,
+            poolSize: chosen.poolSize,
+            thresholdUsed: chosen.thresholdUsed
+          };
+        }
+      }
+
+      // Запасной вариант для редких/невозможных окончаний (например «мышь» -> «ыш», «петербург» -> «рг»):
+      // всё равно даём 3 буквы, начиная с последней допустимой буквы прошлого слова
+      for (let t = 0; t < tripleThresholds.length; t++) {
+        const minCount = tripleThresholds[t];
+        const fallbackTriples = [];
+        byThree.forEach((innerMap, pairKey) => {
+          if (pairKey[0] !== baseLetter) return;
+          innerMap.forEach((words, triple) => {
+            if (words.length >= minCount) {
+              const hasUnused = words.some((w) => !usedWords.has(w));
+              if (hasUnused) {
+                fallbackTriples.push({ triple, poolSize: words.length, thresholdUsed: minCount });
+              }
+            }
+          });
+        });
+        if (fallbackTriples.length > 0) {
+          const chosen = fallbackTriples[Math.floor(Math.random() * fallbackTriples.length)];
+          return {
+            prefix: chosen.triple,
+            mode: 'triple',
+            baseLetter,
+            sourceBase: baseLetter,
+            poolSize: chosen.poolSize,
+            thresholdUsed: chosen.thresholdUsed
+          };
+        }
+      }
+    }
+
+    // Режим 2 букв (с 20 слов): последняя буква прошлого слова + 1 случайная
     if (totalAcceptedWords >= 20) {
       const inner = byTwo.get(baseLetter);
       if (inner) {
@@ -1501,6 +1652,7 @@ window.WordGame.Dictionary = (function () {
               prefix: chosen.pair,
               mode: 'double',
               baseLetter,
+              sourceBase: baseLetter,
               poolSize: chosen.poolSize,
               thresholdUsed: minCount
             };
@@ -1514,6 +1666,7 @@ window.WordGame.Dictionary = (function () {
         prefix: baseLetter,
         mode: 'single',
         baseLetter,
+        sourceBase: baseLetter,
         poolSize: (byFirst.get(baseLetter) || []).length,
         thresholdUsed: 0
       };
@@ -1524,6 +1677,7 @@ window.WordGame.Dictionary = (function () {
       prefix: fallbackLetter || baseLetter,
       mode: 'single',
       baseLetter: fallbackLetter || baseLetter,
+      sourceBase: fallbackLetter || baseLetter,
       poolSize: 0,
       thresholdUsed: 0,
       exhaustedFallback: true
@@ -1537,6 +1691,7 @@ window.WordGame.Dictionary = (function () {
     normalize,
     isRussianWord,
     getNextLetter,
+    getLastTwoLetters,
     loadFromUrl,
     loadFromText,
     has,
@@ -1556,6 +1711,7 @@ window.WordGame.RULES = {
   MIN_TIME_SEC: 7,
   WORDS_PER_STEP: 5,
   DOUBLE_PREFIX_AFTER: 20,
+  TRIPLE_PREFIX_AFTER: 50,
   calcTurnDuration(wordsCount) {
     return Math.max(this.MIN_TIME_SEC, this.MAX_TIME_SEC - Math.floor(wordsCount / this.WORDS_PER_STEP));
   }
@@ -1755,9 +1911,10 @@ window.WordGame.LocalEngine = (function () {
     state.prefixMode = nextPick.mode;
     state.activePlayerIndex = findNextAlive(state.activePlayerIndex);
 
+    const switchedTo = prevMode !== nextPick.mode ? nextPick.mode : '';
     emit('onWordAccepted', {
       word: fullWord,
-      modeJustSwitched: prevMode === 'single' && nextPick.mode === 'double'
+      switchedTo
     });
     prepareTurn();
     return { ok: true };
@@ -2203,10 +2360,13 @@ LocalEngine.setListeners({
   },
   onWordAccepted(payload) {
     if (appMode !== 'local') return;
-    setFeedback(
-      payload.modeJustSwitched ? '🔥 20 слов пройдено! Теперь по 2 буквы' : `✓ ${payload.word}`,
-      payload.modeJustSwitched ? 'info' : 'success'
-    );
+    if (payload.switchedTo === 'triple') {
+      setFeedback('🔥🔥 50 слов! Теперь 3 буквы (2 с прошлого + случайная)', 'info');
+    } else if (payload.switchedTo === 'double') {
+      setFeedback('🔥 20 слов пройдено! Теперь по 2 буквы', 'info');
+    } else {
+      setFeedback(`✓ ${payload.word}`, 'success');
+    }
   },
   onMistake(payload) {
     if (appMode !== 'local') return;
@@ -2290,8 +2450,9 @@ function renderSharedGame(snap, opts) {
 
   els.statWords.textContent = `Слов: ${snap.wordsCount}`;
   const isDouble = snap.prefixMode === 'double';
-  els.statMode.textContent = isDouble ? '2 буквы (20+)' : '1 буква';
-  els.statMode.className = 'badge ' + (isDouble ? 'badge-double' : 'badge-accent');
+  const isTriple = snap.prefixMode === 'triple';
+  els.statMode.textContent = isTriple ? '3 буквы (50+)' : (isDouble ? '2 буквы (20+)' : '1 буква');
+  els.statMode.className = 'badge ' + (isTriple ? 'badge-triple' : (isDouble ? 'badge-double' : 'badge-accent'));
 
   els.gamePlayers.innerHTML = '';
   snap.players.forEach((p, idx) => {
@@ -2335,6 +2496,7 @@ function renderSharedGame(snap, opts) {
 
   els.prefixBadge.textContent = snap.currentPrefix;
   els.prefixBadge.classList.toggle('double', isDouble);
+  els.prefixBadge.classList.toggle('triple', isTriple);
 
   // Доступность поля ввода
   const canType = Boolean(opts.canType);
@@ -2345,16 +2507,34 @@ function renderSharedGame(snap, opts) {
     ? 'допишите слово...'
     : (snap.activePlayer ? `ждём ход: ${snap.activePlayer.name}...` : 'ожидание...');
 
-  // Прошлое слово
+  // Прошлое слово (подсвечиваем 2 буквы в режиме 3 букв, если они взяты с конца)
   if (snap.history.length === 0) {
     els.lastWordBox.innerHTML = `<span class="muted">Первое слово раунда — буква «${escapeHtml(snap.currentPrefix.toUpperCase())}»</span>`;
   } else {
     const prevWord = snap.history[0].word;
-    const tailChar = Dict.getNextLetter(prevWord);
-    const tailIdx = findLastMatchingIndex(prevWord, tailChar);
-    const before = escapeHtml(prevWord.slice(0, tailIdx));
-    const hit = escapeHtml(prevWord[tailIdx] || '');
-    const after = escapeHtml(prevWord.slice(tailIdx + 1));
+    let hlStart = -1;
+    let hlLen = 1;
+
+    if (isTriple && snap.currentPrefix.length >= 2) {
+      const base2 = Dict.getLastTwoLetters(prevWord);
+      if (base2 && snap.currentPrefix.startsWith(base2)) {
+        const idx2 = prevWord.lastIndexOf(base2);
+        if (idx2 !== -1) {
+          hlStart = idx2;
+          hlLen = 2;
+        }
+      }
+    }
+
+    if (hlStart === -1) {
+      const tailChar = Dict.getNextLetter(prevWord);
+      hlStart = findLastMatchingIndex(prevWord, tailChar);
+      hlLen = 1;
+    }
+
+    const before = escapeHtml(prevWord.slice(0, hlStart));
+    const hit = escapeHtml(prevWord.slice(hlStart, hlStart + hlLen));
+    const after = escapeHtml(prevWord.slice(hlStart + hlLen));
     els.lastWordBox.innerHTML =
       `<span class="muted">Прошлое:</span> <span class="last-word-text">${before}<span class="last-word-tail">${hit}</span>${after}</span>`;
   }
@@ -3329,7 +3509,8 @@ async function submitOnlineSuffix(rawSuffix) {
       ].slice(0, 60);
 
       const nextPick = Dict.pickNextPrefix(fullWord, usedSet, newWordsCount);
-      const switched = room.game.prefixMode === 'single' && nextPick.mode === 'double';
+      const prevMode = room.game.prefixMode;
+      const switchedTo = prevMode !== nextPick.mode ? nextPick.mode : '';
       room.game.currentPrefix = nextPick.prefix;
       room.game.prefixMode = nextPick.mode;
 
@@ -3342,10 +3523,19 @@ async function submitOnlineSuffix(rawSuffix) {
       room.game.turnDurationSec = nextDuration;
       room.game.turnStartedAt = now;
       room.game.turnDeadlineAt = now + nextDuration * 1000;
+      let fbType = 'success';
+      let fbText = `✓ ${activePlayer.name}: ${fullWord}`;
+      if (switchedTo === 'triple') {
+        fbType = 'info';
+        fbText = `🔥🔥 50 слов! Теперь 3 буквы (2 с прошлого + случайная)`;
+      } else if (switchedTo === 'double') {
+        fbType = 'info';
+        fbText = `🔥 20 слов! Теперь 2 буквы («${fullWord}»)`;
+      }
       room.game.lastFeedback = {
         id: nextFbId,
-        type: switched ? 'info' : 'success',
-        text: switched ? `🔥 20 слов! Теперь 2 буквы («${fullWord}»)` : `✓ ${activePlayer.name}: ${fullWord}`,
+        type: fbType,
+        text: fbText,
         hitUid: ''
       };
       room.updatedAt = now;
@@ -3583,7 +3773,9 @@ renderLocalLobbyPlayers();
 buildLetterGrid();
 initFirebase();
 
-Dict.loadFromUrl('data/words.txt').then((res) => {
+Dict.loadFromUrl('data/words.txt', (statusText) => {
+  els.dictStatus.textContent = statusText;
+}).then((res) => {
   els.dictStatus.textContent = res.isFallback
     ? `Словарь: ${res.count.toLocaleString('ru-RU')} слов (стартовый)`
     : `Словарь: ${res.count.toLocaleString('ru-RU')} слов (${res.source})`;
