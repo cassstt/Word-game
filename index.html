@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Слова Онлайн v5 (словарь 500k+ + режим 3 букв с 50 слов + Firebase) -->
+<!-- Слова Онлайн v6 (полный словарь ~1.5 млн слов, UTF-8/CP1251, быстрая индексация, 3 буквы с 50 слов) -->
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -1063,7 +1063,7 @@ h1, h2, h3, p {
       <header class="lobby-header">
         <div class="logo-badge">А→Я</div>
         <h1>Слова Онлайн</h1>
-        <p class="subtitle">Комнаты на 2–6 игроков · v5</p>
+        <p class="subtitle">Комнаты на 2–6 игроков · v6</p>
       </header>
 
       <!-- Панель профиля (показывается, когда выполнен вход в Firebase) -->
@@ -1391,10 +1391,15 @@ window.WordGame.Dictionary = (function () {
 яблоко яблоня ягода ягуар яд ядро язык яйцо як якорь яма январь янтарь япония яр яркий ярмарка ярославль ясень ясновидение ясный ястреб яхта ящерица ящик
 `;
 
+  const FULL_REMOTE_DICT_URL = 'https://raw.githubusercontent.com/danakt/russian-words/master/russian.txt';
+  const SAMPLE_LIMIT_1 = 400;
+  const SAMPLE_LIMIT_2 = 200;
+  const SAMPLE_LIMIT_3 = 120;
+
   let wordSet = new Set();
-  let byFirst = new Map();
-  let byTwo = new Map();
-  let byThree = new Map(); // twoLetterKey -> Map(threeLetterKey -> [words len >= 4])
+  let byFirst = new Map(); // ch -> { count, sample: [] }
+  let byTwo = new Map();   // ch -> Map(pair -> { count, sample: [] })
+  let byThree = new Map(); // pair -> Map(triple -> { count, sample: [] })
   let loadedSource = '';
 
   function normalize(str) {
@@ -1406,6 +1411,20 @@ window.WordGame.Dictionary = (function () {
 
   function isRussianWord(str) {
     return /^[а-я]+(?:-[а-я]+)*$/.test(str);
+  }
+
+  function decodeBuffer(buf) {
+    let text = new TextDecoder('utf-8').decode(buf);
+    const head = text.slice(0, 4000);
+    if (text.indexOf('\uFFFD') !== -1 || !/[а-яА-Я]/.test(head)) {
+      try {
+        const cp = new TextDecoder('windows-1251').decode(buf);
+        if (/[а-яА-Я]/.test(cp.slice(0, 4000))) {
+          return cp;
+        }
+      } catch (_) {}
+    }
+    return text;
   }
 
   function getNextLetter(word) {
@@ -1444,12 +1463,13 @@ window.WordGame.Dictionary = (function () {
     nextSet.add(w);
 
     const first = w[0];
-    let firstList = nextByFirst.get(first);
-    if (!firstList) {
-      firstList = [];
-      nextByFirst.set(first, firstList);
+    let b1 = nextByFirst.get(first);
+    if (!b1) {
+      b1 = { count: 0, sample: [] };
+      nextByFirst.set(first, b1);
     }
-    firstList.push(w);
+    b1.count++;
+    if (b1.sample.length < SAMPLE_LIMIT_1) b1.sample.push(w);
 
     if (w.length >= 3 && w[1] !== '-') {
       const pair = w.slice(0, 2);
@@ -1458,12 +1478,13 @@ window.WordGame.Dictionary = (function () {
         inner2 = new Map();
         nextByTwo.set(first, inner2);
       }
-      let pairList = inner2.get(pair);
-      if (!pairList) {
-        pairList = [];
-        inner2.set(pair, pairList);
+      let b2 = inner2.get(pair);
+      if (!b2) {
+        b2 = { count: 0, sample: [] };
+        inner2.set(pair, b2);
       }
-      pairList.push(w);
+      b2.count++;
+      if (b2.sample.length < SAMPLE_LIMIT_2) b2.sample.push(w);
 
       if (w.length >= 4 && w[2] !== '-') {
         const triple = w.slice(0, 3);
@@ -1472,12 +1493,32 @@ window.WordGame.Dictionary = (function () {
           inner3 = new Map();
           nextByThree.set(pair, inner3);
         }
-        let tripleList = inner3.get(triple);
-        if (!tripleList) {
-          tripleList = [];
-          inner3.set(triple, tripleList);
+        let b3 = inner3.get(triple);
+        if (!b3) {
+          b3 = { count: 0, sample: [] };
+          inner3.set(triple, b3);
         }
-        tripleList.push(w);
+        b3.count++;
+        if (b3.sample.length < SAMPLE_LIMIT_3) b3.sample.push(w);
+      }
+    }
+  }
+
+  function processRawLine(line, nextSet, nextByFirst, nextByTwo, nextByThree) {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    if (
+      trimmed.indexOf(' ') === -1 &&
+      trimmed.indexOf('\t') === -1 &&
+      trimmed.indexOf(',') === -1 &&
+      trimmed.indexOf(';') === -1
+    ) {
+      indexWord(normalize(trimmed), nextSet, nextByFirst, nextByTwo, nextByThree);
+    } else {
+      const tokens = trimmed.split(/[\s,;]+/);
+      for (let j = 0; j < tokens.length; j++) {
+        if (!tokens[j]) continue;
+        indexWord(normalize(tokens[j]), nextSet, nextByFirst, nextByTwo, nextByThree);
       }
     }
   }
@@ -1488,18 +1529,49 @@ window.WordGame.Dictionary = (function () {
     const nextByTwo = new Map();
     const nextByThree = new Map();
 
-    const lines = String(rawText || '').split(/\r?\n/);
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (!line) continue;
-      if (line.indexOf(' ') === -1 && line.indexOf('\t') === -1 && line.indexOf(',') === -1 && line.indexOf(';') === -1) {
-        indexWord(normalize(line), nextSet, nextByFirst, nextByTwo, nextByThree);
-      } else {
-        const tokens = line.split(/[\s,;]+/);
-        for (let j = 0; j < tokens.length; j++) {
-          if (!tokens[j]) continue;
-          indexWord(normalize(tokens[j]), nextSet, nextByFirst, nextByTwo, nextByThree);
-        }
+    const text = String(rawText || '');
+    const len = text.length;
+    let pos = 0;
+    while (pos < len) {
+      let nl = text.indexOf('\n', pos);
+      if (nl === -1) nl = len;
+      processRawLine(text.slice(pos, nl), nextSet, nextByFirst, nextByTwo, nextByThree);
+      pos = nl + 1;
+    }
+
+    wordSet = nextSet;
+    byFirst = nextByFirst;
+    byTwo = nextByTwo;
+    byThree = nextByThree;
+    loadedSource = sourceName || 'словарь';
+    return wordSet.size;
+  }
+
+  async function loadFromTextAsync(rawText, sourceName, onProgress) {
+    const nextSet = new Set();
+    const nextByFirst = new Map();
+    const nextByTwo = new Map();
+    const nextByThree = new Map();
+
+    const text = String(rawText || '');
+    const len = text.length;
+    let pos = 0;
+    let linesDone = 0;
+    const CHUNK_LINES = 120000;
+
+    while (pos < len) {
+      let chunkCount = 0;
+      while (pos < len && chunkCount < CHUNK_LINES) {
+        let nl = text.indexOf('\n', pos);
+        if (nl === -1) nl = len;
+        processRawLine(text.slice(pos, nl), nextSet, nextByFirst, nextByTwo, nextByThree);
+        pos = nl + 1;
+        chunkCount++;
+      }
+      linesDone += chunkCount;
+      if (typeof onProgress === 'function' && pos < len) {
+        onProgress(`Индексация: ${nextSet.size.toLocaleString('ru-RU')} слов...`);
+        await new Promise((r) => setTimeout(r, 0));
       }
     }
 
@@ -1511,21 +1583,52 @@ window.WordGame.Dictionary = (function () {
     return wordSet.size;
   }
 
+  async function fetchAndDecode(url) {
+    const resp = await fetch(url, { cache: 'no-cache' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const buf = await resp.arrayBuffer();
+    return decodeBuffer(buf);
+  }
+
   async function loadFromUrl(url, onProgress) {
+    let localText = '';
     try {
-      if (typeof onProgress === 'function') onProgress('Загрузка words.txt...');
-      const resp = await fetch(url, { cache: 'default' });
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const text = await resp.text();
-      if (typeof onProgress === 'function') onProgress('Индексация словаря...');
-      await new Promise((r) => setTimeout(r, 20));
-      const count = loadFromText(text, 'words.txt');
-      if (count < 50) throw new Error('Слишком маленький словарь');
-      return { count, source: loadedSource, isFallback: false };
-    } catch (err) {
-      const count = loadFromText(FALLBACK_WORDS_RAW, 'встроенный стартовый');
-      return { count, source: loadedSource, isFallback: true };
+      if (typeof onProgress === 'function') onProgress('Проверка data/words.txt...');
+      const bustUrl = url + (url.indexOf('?') === -1 ? '?' : '&') + 'v=6';
+      localText = await fetchAndDecode(bustUrl);
+      // Если в data/words.txt уже залит большой словарь (от ~300 000 строк), грузим его
+      const approxLines = (localText.match(/\n/g) || []).length;
+      if (approxLines >= 300000) {
+        if (typeof onProgress === 'function') onProgress('Индексация data/words.txt...');
+        const count = await loadFromTextAsync(localText, 'words.txt', onProgress);
+        if (count >= 300000) {
+          return { count, source: loadedSource, isFallback: false };
+        }
+      }
+    } catch (_) {
+      localText = '';
     }
+
+    // Если в data/words.txt пусто или лежит старый словарь < 300k — подгружаем полный словарь (~1.5 млн слов)
+    try {
+      if (typeof onProgress === 'function') onProgress('Загрузка полного словаря (~1.5 млн слов)...');
+      const remoteText = await fetchAndDecode(FULL_REMOTE_DICT_URL);
+      const count = await loadFromTextAsync(remoteText, 'полный русский', onProgress);
+      if (count >= 100000) {
+        return { count, source: loadedSource, isFallback: false };
+      }
+    } catch (_) {}
+
+    // Если внешний словарь недоступен, используем локальный data/words.txt (даже если там 150k)
+    if (localText) {
+      const count = await loadFromTextAsync(localText, 'words.txt', onProgress);
+      if (count >= 50) {
+        return { count, source: loadedSource, isFallback: false };
+      }
+    }
+
+    const count = loadFromText(FALLBACK_WORDS_RAW, 'встроенный стартовый');
+    return { count, source: loadedSource, isFallback: true };
   }
 
   function has(word) {
@@ -1533,21 +1636,32 @@ window.WordGame.Dictionary = (function () {
     return clean.length >= MIN_WORD_LENGTH && wordSet.has(clean);
   }
 
+  function bucketHasUnused(bucket, prefix, minLen, usedWords) {
+    if (!bucket || bucket.count === 0) return false;
+    for (let i = 0; i < bucket.sample.length; i++) {
+      const w = bucket.sample[i];
+      if (w.length >= minLen && !usedWords.has(w)) return true;
+    }
+    if (bucket.count > bucket.sample.length) {
+      for (const w of wordSet) {
+        if (w.length >= minLen && w.startsWith(prefix) && !usedWords.has(w)) return true;
+      }
+    }
+    return false;
+  }
+
   function hasUnusedForPrefix(prefix, usedWords) {
     const p = normalize(prefix);
     if (p.length === 1) {
-      const list = byFirst.get(p) || [];
-      return list.some((w) => w.length >= MIN_WORD_LENGTH && !usedWords.has(w));
+      return bucketHasUnused(byFirst.get(p), p, MIN_WORD_LENGTH, usedWords);
     }
     if (p.length === 2) {
       const inner = byTwo.get(p[0]);
-      const list = inner ? inner.get(p) || [] : [];
-      return list.some((w) => w.length >= 3 && !usedWords.has(w));
+      return bucketHasUnused(inner ? inner.get(p) : null, p, 3, usedWords);
     }
     if (p.length === 3) {
       const inner = byThree.get(p.slice(0, 2));
-      const list = inner ? inner.get(p) || [] : [];
-      return list.some((w) => w.length >= 4 && !usedWords.has(w));
+      return bucketHasUnused(inner ? inner.get(p) : null, p, 4, usedWords);
     }
     return false;
   }
@@ -1563,12 +1677,9 @@ window.WordGame.Dictionary = (function () {
     for (let t = 0; t < thresholds.length; t++) {
       const minCount = thresholds[t];
       const validTriples = [];
-      innerMap.forEach((words, triple) => {
-        if (words.length >= minCount) {
-          const hasUnused = words.some((w) => !usedWords.has(w));
-          if (hasUnused) {
-            validTriples.push({ triple, poolSize: words.length, thresholdUsed: minCount });
-          }
+      innerMap.forEach((bucket, triple) => {
+        if (bucket.count >= minCount && bucketHasUnused(bucket, triple, 4, usedWords)) {
+          validTriples.push({ triple, poolSize: bucket.count, thresholdUsed: minCount });
         }
       });
       if (validTriples.length > 0) {
@@ -1600,19 +1711,15 @@ window.WordGame.Dictionary = (function () {
         }
       }
 
-      // Запасной вариант для редких/невозможных окончаний (например «мышь» -> «ыш», «петербург» -> «рг»):
-      // всё равно даём 3 буквы, начиная с последней допустимой буквы прошлого слова
+      // Запасной вариант для невозможных окончаний: 3 буквы с последней допустимой буквы прошлого слова
       for (let t = 0; t < tripleThresholds.length; t++) {
         const minCount = tripleThresholds[t];
         const fallbackTriples = [];
         byThree.forEach((innerMap, pairKey) => {
           if (pairKey[0] !== baseLetter) return;
-          innerMap.forEach((words, triple) => {
-            if (words.length >= minCount) {
-              const hasUnused = words.some((w) => !usedWords.has(w));
-              if (hasUnused) {
-                fallbackTriples.push({ triple, poolSize: words.length, thresholdUsed: minCount });
-              }
+          innerMap.forEach((bucket, triple) => {
+            if (bucket.count >= minCount && bucketHasUnused(bucket, triple, 4, usedWords)) {
+              fallbackTriples.push({ triple, poolSize: bucket.count, thresholdUsed: minCount });
             }
           });
         });
@@ -1638,12 +1745,9 @@ window.WordGame.Dictionary = (function () {
         for (let t = 0; t < thresholds.length; t++) {
           const minCount = thresholds[t];
           const validPairs = [];
-          inner.forEach((words, pair) => {
-            if (words.length >= minCount) {
-              const hasUnused = words.some((w) => !usedWords.has(w));
-              if (hasUnused) {
-                validPairs.push({ pair, poolSize: words.length });
-              }
+          inner.forEach((bucket, pair) => {
+            if (bucket.count >= minCount && bucketHasUnused(bucket, pair, 3, usedWords)) {
+              validPairs.push({ pair, poolSize: bucket.count });
             }
           });
           if (validPairs.length > 0) {
@@ -1662,12 +1766,13 @@ window.WordGame.Dictionary = (function () {
     }
 
     if (hasUnusedForPrefix(baseLetter, usedWords)) {
+      const b1 = byFirst.get(baseLetter);
       return {
         prefix: baseLetter,
         mode: 'single',
         baseLetter,
         sourceBase: baseLetter,
-        poolSize: (byFirst.get(baseLetter) || []).length,
+        poolSize: b1 ? b1.count : 0,
         thresholdUsed: 0
       };
     }
@@ -1690,10 +1795,12 @@ window.WordGame.Dictionary = (function () {
     FORBIDDEN_LETTERS,
     normalize,
     isRussianWord,
+    decodeBuffer,
     getNextLetter,
     getLastTwoLetters,
     loadFromUrl,
     loadFromText,
+    loadFromTextAsync,
     has,
     hasUnusedForPrefix,
     pickNextPrefix,
@@ -3757,15 +3864,20 @@ els.btnToLobby.addEventListener('click', () => {
 els.dictFileInput.addEventListener('change', (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
+  els.dictStatus.textContent = 'Чтение файла...';
+  els.dictStatus.classList.remove('ok');
   const reader = new FileReader();
-  reader.onload = () => {
-    const count = Dict.loadFromText(reader.result, file.name);
+  reader.onload = async () => {
+    const text = Dict.decodeBuffer(reader.result);
+    const count = await Dict.loadFromTextAsync(text, file.name, (st) => {
+      els.dictStatus.textContent = st;
+    });
     els.dictStatus.textContent = `Словарь: ${count.toLocaleString('ru-RU')} слов (${file.name})`;
     els.dictStatus.classList.add('ok');
     dictReady = count >= 20;
     updateStartButtons();
   };
-  reader.readAsText(file, 'utf-8');
+  reader.readAsArrayBuffer(file);
 });
 
 // --- СТАРТ ПРИЛОЖЕНИЯ ---
