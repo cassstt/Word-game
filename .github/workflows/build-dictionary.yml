@@ -1,4 +1,4 @@
-name: Сборка полного словаря (500 000+ слов)
+name: Сборка мега-словаря (3.5-4 млн слов, по буквам)
 
 on:
   workflow_dispatch:
@@ -7,9 +7,9 @@ permissions:
   contents: write
 
 jobs:
-  build-dict:
+  build-mega-dict:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Скачать репозиторий
         uses: actions/checkout@v4
@@ -22,18 +22,18 @@ jobs:
       - name: Установить OpenCorpora (pymorphy3)
         run: pip install --upgrade pip pymorphy3 pymorphy3-dicts-ru
 
-      - name: Собрать data/words.txt (500 000+ слов)
+      - name: Собрать мега-словарь по буквам (data/dict/)
         run: python tools/build_dict.py
 
-      - name: Сохранить data/words.txt в репозиторий
+      - name: Сохранить data/dict/ в репозиторий
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/words.txt
+          git rm -f --ignore-unmatch data/words.txt
+          git add data/dict
           if git diff --cached --quiet; then
             echo "Словарь не изменился"
           else
-            git commit -m "Обновлён расширенный словарь data/words.txt (500k+)"
+            git commit -m "Обновлён мега-словарь по буквам data/dict/ (3.5-4M слов)"
             git push
           fi
-          
