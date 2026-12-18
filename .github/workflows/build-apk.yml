@@ -9,7 +9,7 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Скачать репозиторий
         uses: actions/checkout@v4
@@ -20,29 +20,17 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Собрать и подписать slova-online.apk
+      - name: Настроить Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Подготовить Android-проект и собрать APK через Gradle
         env:
           REPO_OWNER: ${{ github.repository_owner }}
           REPO_NAME: ${{ github.event.repository.name }}
         run: |
           set -euo pipefail
-
-          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          BUILD_TOOLS=$(ls -d "$SDK"/build-tools/[0-9]*.[0-9]*.[0-9]* | grep -v -E 'rc|beta|alpha' | sort -V | tail -n 1)
-
-          # Берём стабильный Android 14 (API 34), либо самый новый чисто числовой стабильный SDK
-          if [ -f "$SDK/platforms/android-34/android.jar" ]; then
-            PLATFORM_JAR="$SDK/platforms/android-34/android.jar"
-          elif [ -f "$SDK/platforms/android-35/android.jar" ]; then
-            PLATFORM_JAR="$SDK/platforms/android-35/android.jar"
-          else
-            PLATFORM_JAR=$(ls -d "$SDK"/platforms/android-[0-9][0-9]/android.jar | sort -V | tail -n 1)
-          fi
-          API_LEVEL=$(basename "$(dirname "$PLATFORM_JAR")" | sed 's/android-//')
-
-          echo "Android SDK: $SDK"
-          echo "Build Tools: $BUILD_TOOLS"
-          echo "Platform JAR: $PLATFORM_JAR (API $API_LEVEL)"
 
           OWNER_LC=$(echo "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')
           REPO_LC=$(echo "$REPO_NAME" | tr '[:upper:]' '[:lower:]')
@@ -54,10 +42,12 @@ jobs:
           fi
           echo "Game URL for APK: $APP_URL"
 
-          rm -rf apk_build
-          mkdir -p apk_build/src/com/slova/online apk_build/res/mipmap-xxxhdpi apk_build/res/values apk_build/gen apk_build/obj apk_build/dex
+          rm -rf android_project
+          mkdir -p android_project/app/src/main/java/com/slova/online
+          mkdir -p android_project/app/src/main/res/mipmap-xxxhdpi
+          mkdir -p android_project/app/src/main/res/values
 
-          # Проверяем, что иконка — настоящий PNG; если нет, генерируем чистый PNG
+          # Подбираем валидную PNG-иконку (или генерируем запасную)
           python3 - <<'PY'
           import os, zlib, struct
 
@@ -67,7 +57,7 @@ jobs:
               with open(path, "rb") as f:
                   return f.read(8) == b"\x89PNG\r\n\x1a\n"
 
-          dst = "apk_build/res/mipmap-xxxhdpi/ic_launcher.png"
+          dst = "android_project/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
           chosen = None
           for cand in ("icon-512.png", "icon-192.png"):
               if is_real_png(cand):
@@ -100,8 +90,95 @@ jobs:
               print("Сгенерирована запасная PNG-иконка")
           PY
 
-          # Тема без системного заголовка в тёмных цветах игры
-          cat > apk_build/res/values/styles.xml <<'EOF'
+          # Генерируем ключ подписи release.jks
+          keytool -genkeypair -noprompt \
+            -keystore android_project/app/release.jks \
+            -storepass slova2026key \
+            -keypass slova2026key \
+            -alias slova \
+            -keyalg RSA -keysize 2048 -sigalg SHA256withRSA -validity 10000 \
+            -dname "CN=Slova Online, O=Slova, C=RU"
+
+          # settings.gradle
+          cat > android_project/settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "SlovaOnline"
+          include(":app")
+          EOF
+
+          # build.gradle (root)
+          cat > android_project/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.7.2' apply false
+          }
+          EOF
+
+          # gradle.properties
+          cat > android_project/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=false
+          EOF
+
+          # app/build.gradle
+          cat > android_project/app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.slova.online'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId 'com.slova.online'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 11
+                  versionName '1.11'
+              }
+
+              signingConfigs {
+                  release {
+                      storeFile file('release.jks')
+                      storePassword 'slova2026key'
+                      keyAlias 'slova'
+                      keyPassword 'slova2026key'
+                      enableV1Signing true
+                      enableV2Signing true
+                      enableV3Signing true
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                      shrinkResources false
+                      signingConfig signingConfigs.release
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
+
+          # styles.xml
+          cat > android_project/app/src/main/res/values/styles.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
             <style name="AppTheme" parent="android:Theme.DeviceDefault.NoActionBar">
@@ -113,16 +190,13 @@ jobs:
           EOF
 
           # AndroidManifest.xml
-          cat > apk_build/AndroidManifest.xml <<EOF
+          cat > android_project/app/src/main/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-              package="com.slova.online"
-              android:versionCode="10"
-              android:versionName="1.10">
-            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="${API_LEVEL}" />
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET" />
             <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
             <uses-permission android:name="android.permission.VIBRATE" />
+
             <application
                 android:label="Слова Онлайн"
                 android:icon="@mipmap/ic_launcher"
@@ -145,7 +219,7 @@ jobs:
           EOF
 
           # MainActivity.java
-          cat > apk_build/src/com/slova/online/MainActivity.java <<'EOF'
+          cat > android_project/app/src/main/java/com/slova/online/MainActivity.java <<'EOF'
           package com.slova.online;
 
           import android.app.Activity;
@@ -298,87 +372,31 @@ jobs:
           }
           EOF
 
-          sed -i "s|__APP_ORIGIN__|${APP_ORIGIN}|g; s|__APP_URL__|${APP_URL}|g" apk_build/src/com/slova/online/MainActivity.java
+          sed -i "s|__APP_ORIGIN__|${APP_ORIGIN}|g; s|__APP_URL__|${APP_URL}|g" android_project/app/src/main/java/com/slova/online/MainActivity.java
 
-          # 1. Компиляция ресурсов (строго без сжатия resources.arsc для Android 11+)
-          "$BUILD_TOOLS/aapt2" compile --dir apk_build/res -o apk_build/res.zip
-          "$BUILD_TOOLS/aapt2" link \
-            -I "$PLATFORM_JAR" \
-            -0 arsc \
-            --min-sdk-version 24 \
-            --target-sdk-version "$API_LEVEL" \
-            --manifest apk_build/AndroidManifest.xml \
-            --java apk_build/gen \
-            -o apk_build/base.apk \
-            apk_build/res.zip
+          # Официальная сборка Gradle (как в Android Studio)
+          (cd android_project && gradle assembleRelease --no-daemon)
 
-          # 2. Компиляция Java
-          javac -source 8 -target 8 \
-            -classpath "$PLATFORM_JAR" \
-            -d apk_build/obj \
-            apk_build/src/com/slova/online/MainActivity.java
+          cp android_project/app/build/outputs/apk/release/app-release.apk slova-online.apk
 
-          # 3. Конвертация в DEX
-          "$BUILD_TOOLS/d8" --min-api 24 --lib "$PLATFORM_JAR" --output apk_build/dex $(find apk_build/obj -name "*.class")
-
-          # 4. Чистая сборка ZIP: гарантируем STORED (без сжатия) для resources.arsc и classes.dex
-          python3 - <<'PY'
-          import zipfile
-
-          with zipfile.ZipFile("apk_build/base.apk", "r") as zin, \
-               zipfile.ZipFile("apk_build/unaligned.apk", "w") as zout:
-              for item in zin.infolist():
-                  data = zin.read(item.filename)
-                  info = zipfile.ZipInfo(item.filename)
-                  if item.filename == "resources.arsc" or item.filename.endswith((".png", ".arsc")):
-                      info.compress_type = zipfile.ZIP_STORED
-                  else:
-                      info.compress_type = zipfile.ZIP_DEFLATED
-                  zout.writestr(info, data)
-
-              with open("apk_build/dex/classes.dex", "rb") as fd:
-                  dex_data = fd.read()
-              dex_info = zipfile.ZipInfo("classes.dex")
-              dex_info.compress_type = zipfile.ZIP_STORED
-              zout.writestr(dex_info, dex_data)
-
-          # Самопроверка сжатия
-          with zipfile.ZipFile("apk_build/unaligned.apk", "r") as zchk:
-              for info in zchk.infolist():
-                  mode = "STORED" if info.compress_type == zipfile.ZIP_STORED else "DEFLATED"
-                  print(f"  entry: {info.filename} ({mode}, {info.file_size} bytes)")
-                  if info.filename in ("resources.arsc", "classes.dex"):
-                      assert info.compress_type == zipfile.ZIP_STORED, f"{info.filename} must be STORED!"
-          PY
-
-          # 5. Выравнивание (4-byte для resources.arsc/classes.dex) и проверка zipalign
-          "$BUILD_TOOLS/zipalign" -f -v 4 apk_build/unaligned.apk apk_build/aligned.apk
-          "$BUILD_TOOLS/zipalign" -c -v 4 apk_build/aligned.apk
-
-          # 6. Подпись V1 + V2 + V3 (обязательно для Android 11–16)
-          keytool -genkeypair -noprompt \
-            -keystore apk_build/release.jks \
-            -storepass slova2026key \
-            -keypass slova2026key \
-            -alias slova \
-            -keyalg RSA -keysize 2048 -sigalg SHA256withRSA -validity 10000 \
-            -dname "CN=Slova Online, O=Slova, C=RU"
-
-          "$BUILD_TOOLS/apksigner" sign \
-            --ks apk_build/release.jks \
-            --ks-pass pass:slova2026key \
-            --key-pass pass:slova2026key \
-            --ks-key-alias slova \
-            --min-sdk-version 24 \
-            --v1-signing-enabled true \
-            --v2-signing-enabled true \
-            --v3-signing-enabled true \
-            --out slova-online.apk \
-            apk_build/aligned.apk
-
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BUILD_TOOLS=$(ls -d "$SDK"/build-tools/[0-9]*.[0-9]*.[0-9]* | grep -v -E 'rc|beta|alpha' | sort -V | tail -n 1)
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs slova-online.apk
           ls -lh slova-online.apk
-          rm -rf apk_build
+          rm -rf android_project
+
+      - name: Опубликовать slova-online.apk в GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest slova-online.apk --clobber
+          else
+            gh release create latest slova-online.apk \
+              --title "Слова Онлайн (Android APK)" \
+              --notes "Актуальный установочный файл приложения Слова Онлайн."
+          fi
 
       - name: Сохранить slova-online.apk и .nojekyll в репозиторий
         run: |
@@ -389,7 +407,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "APK не изменился"
           else
-            git commit -m "Собран исправленный Android APK v10: slova-online.apk"
+            git commit -m "Собран официальный Gradle APK v11: slova-online.apk"
             git push
           fi
           
