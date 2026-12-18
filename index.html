@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Слова Онлайн v8 (PWA установка + музыка + звуки + эффекты и анимации + мега-словарь 3.5-4M + Firebase) -->
+<!-- Слова Онлайн v9 (прямое скачивание APK + скрытие кнопки в установленной игре + музыка/звуки/эффекты + мега-словарь) -->
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -1445,7 +1445,7 @@ h1, h2, h3, p {
     <!-- ЭКРАН 1: ГЛАВНОЕ МЕНЮ (ОНЛАЙН + ЛОКАЛЬНО) -->
     <section id="screen-menu" class="screen active">
       <div class="menu-topbar">
-        <span class="badge badge-accent">v8</span>
+        <span class="badge badge-accent">v9</span>
         <div class="audio-controls">
           <button id="btn-music-menu" class="btn-audio on" type="button" aria-label="Музыка">🎵 Музыка</button>
           <button id="btn-sfx-menu" class="btn-audio on" type="button" aria-label="Звуки">🔊 Звук</button>
@@ -1458,11 +1458,10 @@ h1, h2, h3, p {
         <p class="subtitle">Комнаты на 2–6 игроков с разных телефонов</p>
       </header>
 
-      <button id="btn-install-app" class="btn-install" type="button">
+      <button id="btn-install-app" class="btn-install hidden" type="button">
         <span>📲</span>
         <span id="btn-install-label">Скачать приложение</span>
       </button>
-      <div id="installed-badge" class="installed-pill hidden">✓ Приложение установлено</div>
 
       <!-- Панель профиля (показывается, когда выполнен вход в Firebase) -->
       <div id="profile-bar" class="profile-bar hidden">
@@ -3334,7 +3333,6 @@ const els = {
   btnSfxGame: document.getElementById('btn-sfx-game'),
   btnInstallApp: document.getElementById('btn-install-app'),
   btnInstallLabel: document.getElementById('btn-install-label'),
-  installedBadge: document.getElementById('installed-badge'),
   installModal: document.getElementById('install-modal'),
   installModalTitle: document.getElementById('install-modal-title'),
   installModalSteps: document.getElementById('install-modal-steps'),
@@ -4544,6 +4542,12 @@ els.btnCopyCode.addEventListener('click', async () => {
 els.btnShareLink.addEventListener('click', async () => {
   if (!activeRoomCode) return;
   const url = `${window.location.origin}${window.location.pathname}?room=${activeRoomCode}`;
+  if (window.AndroidApp && typeof window.AndroidApp.share === 'function') {
+    try {
+      window.AndroidApp.share('Слова Онлайн', `Заходи ко мне в комнату! Код: ${activeRoomCode}`, url);
+      return;
+    } catch (_) {}
+  }
   if (navigator.share) {
     try {
       await navigator.share({
@@ -5241,14 +5245,34 @@ document.addEventListener('click', (e) => {
   AudioFX.tap();
 });
 
-// --- УСТАНОВКА ПРИЛОЖЕНИЯ (PWA: Android / iOS / ПК) ---
+// --- СКАЧИВАНИЕ И УСТАНОВКА ПРИЛОЖЕНИЯ (APK + PWA, скрывается в установленной игре) ---
+const APK_FILE_URL = 'slova-online.apk';
 let deferredInstallPrompt = null;
+let apkAvailable = false;
 
-function isAppInstalled() {
+function detectInstalledApp() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('app') === '1') {
+      sessionStorage.setItem('slova_inside_app', '1');
+    }
+  } catch (_) {}
+
+  const ua = navigator.userAgent || '';
   return (
+    sessionStorage.getItem('slova_inside_app') === '1' ||
+    ua.indexOf('SlovaOnlineApp') !== -1 ||
+    Boolean(window.AndroidApp) ||
     window.matchMedia('(display-mode: standalone)').matches ||
-    window.navigator.standalone === true
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.matchMedia('(display-mode: minimal-ui)').matches ||
+    window.navigator.standalone === true ||
+    document.referrer.startsWith('android-app://')
   );
+}
+
+function isAndroidDevice() {
+  return /android/i.test(navigator.userAgent || '');
 }
 
 function isIOSDevice() {
@@ -5257,20 +5281,74 @@ function isIOSDevice() {
 }
 
 function isInAppBrowser() {
-  return /telegram|instagram|fban|fbav|vkclient|whatsapp|wv\)/i.test(navigator.userAgent || '');
+  return /telegram|instagram|fban|fbav|vkclient|whatsapp/i.test(navigator.userAgent || '');
 }
 
 function updateInstallUI() {
-  if (isAppInstalled()) {
+  // В установленном приложении (APK или PWA) кнопки вообще быть не должно
+  if (detectInstalledApp()) {
     els.btnInstallApp.classList.add('hidden');
-    els.installedBadge.classList.remove('hidden');
     return;
   }
-  els.installedBadge.classList.add('hidden');
-  els.btnInstallApp.classList.remove('hidden');
-  els.btnInstallLabel.textContent = deferredInstallPrompt
-    ? 'Скачать приложение'
-    : 'Скачать приложение на телефон';
+
+  // На Android, если собран slova-online.apk — показываем прямое скачивание APK
+  if (apkAvailable && isAndroidDevice()) {
+    els.btnInstallLabel.textContent = 'Скачать приложение (.apk)';
+    els.btnInstallApp.classList.remove('hidden');
+    return;
+  }
+
+  // Если браузер поддерживает нативную установку в 1 тап (Chrome / Edge / ПК)
+  if (deferredInstallPrompt) {
+    els.btnInstallLabel.textContent = 'Установить приложение';
+    els.btnInstallApp.classList.remove('hidden');
+    return;
+  }
+
+  // На ПК, если APK уже собран — можно скачать файл прямо с кнопки
+  if (apkAvailable) {
+    els.btnInstallLabel.textContent = 'Скачать приложение для Android (.apk)';
+    els.btnInstallApp.classList.remove('hidden');
+    return;
+  }
+
+  // На iPhone Apple запрещает автоустановку и APK — показываем кнопку только для iOS
+  if (isIOSDevice()) {
+    els.btnInstallLabel.textContent = 'Установить на iPhone';
+    els.btnInstallApp.classList.remove('hidden');
+    return;
+  }
+
+  // Если ни APK не собран, ни браузер не дал прямой установщик — кнопку не показываем,
+  // чтобы не отправлять игрока вручную в меню браузера
+  els.btnInstallApp.classList.add('hidden');
+}
+
+async function checkApkAvailability() {
+  if (detectInstalledApp()) return;
+  try {
+    const resp = await fetch(`${APK_FILE_URL}?t=${Date.now()}`, { method: 'HEAD', cache: 'no-cache' });
+    if (resp.ok) {
+      const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+      if (!ctype.includes('text/html')) {
+        apkAvailable = true;
+        updateInstallUI();
+      }
+    }
+  } catch (_) {}
+}
+
+function triggerDirectApkDownload() {
+  const link = document.createElement('a');
+  link.href = `${APK_FILE_URL}?v=${Date.now()}`;
+  link.setAttribute('download', 'Slova-Online.apk');
+  link.rel = 'noopener';
+  document.body.appendChild(link);
+  link.click();
+  setTimeout(() => link.remove(), 300);
+
+  VisualFX.burstAtElement(els.btnInstallApp, 'single');
+  VisualFX.floatText('Скачивание APK...', 'good', els.btnInstallApp);
 }
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
@@ -5287,41 +5365,43 @@ window.addEventListener('beforeinstallprompt', (e) => {
 
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
-  updateInstallUI();
+  els.btnInstallApp.classList.add('hidden');
   AudioFX.victory();
   VisualFX.confetti();
-  VisualFX.floatText('Приложение установлено!', 'good', els.installedBadge);
 });
 
-function showInstallInstructionsModal() {
-  const ios = isIOSDevice();
+function showIOSInstallModal() {
   const inApp = isInAppBrowser();
   els.btnInstallCopyUrl.classList.toggle('hidden', !inApp);
-
   if (inApp) {
-    els.installModalTitle.textContent = 'Откройте в браузере';
+    els.installModalTitle.textContent = 'Откройте в Safari';
     els.installModalSteps.innerHTML =
       '<div>1. Скопируйте ссылку сайта кнопкой ниже.</div>' +
-      '<div>2. Откройте её в <strong>Chrome</strong> (Android) или <strong>Safari</strong> (iPhone).</div>' +
-      '<div>3. Нажмите <strong>«Скачать приложение»</strong> — оно установится на главный экран.</div>';
-  } else if (ios) {
+      '<div>2. Откройте её в браузере <strong>Safari</strong>.</div>' +
+      '<div>3. Нажмите <strong>«Поделиться» → «На экран «Домой»»</strong>.</div>';
+  } else {
     els.installModalTitle.textContent = 'Установка на iPhone / iPad';
     els.installModalSteps.innerHTML =
-      '<div>1. Нажмите кнопку <strong>«Поделиться»</strong> (квадрат со стрелкой вверх) внизу Safari.</div>' +
-      '<div>2. Пролистайте вниз и выберите <strong>«На экран «Домой»»</strong>.</div>' +
-      '<div>3. Нажмите <strong>«Добавить»</strong> — иконка «Слова» появится среди приложений.</div>';
-  } else {
-    els.installModalTitle.textContent = 'Установка на Android / ПК';
-    els.installModalSteps.innerHTML =
-      '<div>1. Нажмите меню браузера <strong>⋮</strong> (три точки) в правом верхнем углу.</div>' +
-      '<div>2. Выберите <strong>«Установить приложение»</strong> или <strong>«Добавить на главный экран»</strong>.</div>' +
-      '<div>3. Подтвердите <strong>«Установить»</strong> — игра откроется как отдельное приложение без адресной строки.</div>';
+      '<div>1. Нажмите <strong>«Поделиться»</strong> (квадрат со стрелкой вверх) внизу Safari.</div>' +
+      '<div>2. Выберите <strong>«На экран «Домой»»</strong>.</div>' +
+      '<div>3. Нажмите <strong>«Добавить»</strong> — иконка «Слова» появится на главном экране.</div>';
   }
-
   els.installModal.classList.remove('hidden');
 }
 
 els.btnInstallApp.addEventListener('click', async () => {
+  if (detectInstalledApp()) {
+    els.btnInstallApp.classList.add('hidden');
+    return;
+  }
+
+  // 1. На Android при наличии APK — сразу скачиваем установочный файл .apk
+  if (apkAvailable && isAndroidDevice()) {
+    triggerDirectApkDownload();
+    return;
+  }
+
+  // 2. Если браузер дал прямой системный установщик PWA — сразу запускаем его
   if (deferredInstallPrompt) {
     const promptEvt = deferredInstallPrompt;
     deferredInstallPrompt = null;
@@ -5329,14 +5409,24 @@ els.btnInstallApp.addEventListener('click', async () => {
       await promptEvt.prompt();
       const choice = await promptEvt.userChoice;
       if (choice && choice.outcome === 'accepted') {
-        updateInstallUI();
+        els.btnInstallApp.classList.add('hidden');
         return;
       }
     } catch (_) {}
     updateInstallUI();
     return;
   }
-  showInstallInstructionsModal();
+
+  // 3. На ПК при наличии APK — скачиваем APK-файл
+  if (apkAvailable) {
+    triggerDirectApkDownload();
+    return;
+  }
+
+  // 4. Только для iOS Safari (ограничение Apple)
+  if (isIOSDevice()) {
+    showIOSInstallModal();
+  }
 });
 
 els.btnInstallClose.addEventListener('click', () => {
@@ -5353,6 +5443,7 @@ els.btnInstallCopyUrl.addEventListener('click', async () => {
 });
 
 updateInstallUI();
+checkApkAvailability();
 
 // --- СТАРТ ПРИЛОЖЕНИЯ ---
 renderLocalLobbyPlayers();
